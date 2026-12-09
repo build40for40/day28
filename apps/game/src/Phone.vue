@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 
 import { BUILDS, INGREDIENTS, INGREDIENT_INFO, MATERIAL_NAMES, MISSION, OWN_LIMIT } from './game/content'
 import type { Ingredient } from './game/content'
-import { crossing, current, material, mine, outcome } from './game/engine'
+import { bridge, crossing, current, material, mine } from './game/engine'
 import { countdown, storage, useRoom } from './room'
 
 const props = defineProps<{ code: string }>()
@@ -19,7 +19,7 @@ const state = computed(() => (game.value ? current(game.value) : null))
 const timer = computed(() => (game.value ? countdown(game.value.phaseEndsAt, now.value) : ''))
 const making = computed(() => (game.value ? mine(game.value, playerId) : []))
 const needed = computed(() => (build.value ? INGREDIENTS.filter((key) => build.value!.recipe[key] === 'need') : []))
-const ran = computed(() => (game.value && state.value ? outcome(game.value.build, state.value.pieces) : null))
+const planks = computed(() => (game.value ? bridge(game.value) : []))
 const cardsFor = (ingredient: Ingredient) => build.value?.cards.filter((card) => card.ingredient === ingredient) ?? []
 
 const name = ref(storage.get('day28-name') ?? '')
@@ -28,11 +28,11 @@ async function join() {
   await send('join', { playerId, name: name.value })
 }
 
-/** The lines this phone is typing, and which ingredients have the "write my own" box open. Reset every round. */
+/** The lines this phone is typing, and which ingredients have the "write my own" box open. Reset every game. */
 const own = ref<Partial<Record<Ingredient, string>>>({})
 const writing = ref<Partial<Record<Ingredient, boolean>>>({})
 watch(
-  () => game.value?.build,
+  () => `${game.value?.build}-${game.value?.picked}`,
   () => {
     own.value = {}
     writing.value = {}
@@ -88,6 +88,9 @@ const result = computed(() => (game.value ? crossing(game.value) : null))
     <template v-if="game && me && build && state">
       <section v-if="game.phase === 'lobby'" class="panel stack">
         <h1>You're in, {{ me.name }}.</h1>
+        <p v-if="game.picked">
+          You're building <strong>{{ build.name.toLowerCase() }}</strong>{{ game.drawn ? ', straight out of the draw' : '' }}.
+        </p>
         <p>Look up at the main screen. The game starts when everyone has joined.</p>
       </section>
 
@@ -103,7 +106,7 @@ const result = computed(() => (game.value ? crossing(game.value) : null))
         </section>
 
         <section v-else-if="game.phase === 'learn'" class="panel stack">
-          <h3>Round {{ game.build + 1 }} of {{ BUILDS.length }}</h3>
+          <h3>Today you're building</h3>
           <h2 class="quote">{{ build.claim }}</h2>
           <p>{{ build.means }}</p>
           <p class="muted">Look up and talk. Your ingredients are coming.</p>
@@ -111,7 +114,7 @@ const result = computed(() => (game.value ? crossing(game.value) : null))
 
         <template v-else-if="game.phase === 'solo' || game.phase === 'collab'">
           <section class="panel stack">
-            <h3>Round {{ game.build + 1 }}: "{{ build.claim }}"</h3>
+            <h3>"{{ build.claim }}"</h3>
             <p><strong>Tonight's job:</strong> {{ build.job }}</p>
             <p v-if="game.phase === 'solo'" class="small">
               <strong>Solo.</strong> Make your ingredients below. Nobody can see them yet.
@@ -172,11 +175,13 @@ const result = computed(() => (game.value ? crossing(game.value) : null))
           <p>Look up.</p>
         </section>
 
-        <section v-else-if="game.phase === 'result' && ran" class="panel stack">
-          <h2>
-            {{ MATERIAL_NAMES[material(game, game.build)] }}.
-            <span :class="['chip', material(game, game.build)]">{{ ran.grade }} of 3</span>
-          </h2>
+        <section v-else-if="game.phase === 'result'" class="panel stack">
+          <h2>{{ planks.length }} planks. The weakest is {{ MATERIAL_NAMES[material(game)].toLowerCase() }}.</h2>
+          <div class="row">
+            <span v-for="plank in planks" :key="plank.ingredient" :class="['chip', plank.material]">
+              {{ INGREDIENT_INFO[plank.ingredient].name }}
+            </span>
+          </div>
           <p><strong>{{ build.name }}:</strong> {{ build.lesson }}</p>
           <p class="muted">What Tinsel did with it is on the main screen.</p>
         </section>
@@ -184,7 +189,7 @@ const result = computed(() => (game.value ? crossing(game.value) : null))
         <section v-else-if="result" class="panel stack">
           <h2>{{ game.phase === 'crossing' ? 'The babies are crossing.' : "That's the game." }}</h2>
           <p v-if="game.phase === 'card'">
-            {{ result.saved }} of 10 across, {{ result.score }} points. The finished matrix is on the main screen.
+            {{ result.saved }} of 10 across, {{ result.score }} points. The recipe matrix is on the main screen.
           </p>
           <p v-else>Look up.</p>
         </section>

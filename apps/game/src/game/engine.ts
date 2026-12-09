@@ -32,11 +32,20 @@ export interface BuildState {
   run: Run | null
 }
 
+/**
+ * One game builds one thing from the matrix: the host picks it in the lobby, or draws it.
+ * Its recipe sets the bridge, one plank per ingredient it needs or is helped by, and the planks
+ * appear when Tinsel has run the build.
+ */
 export interface Game {
   code: string
   phase: Phase
-  /** Index into BUILDS. */
+  /** Index into BUILDS: the one thing this game builds. Only means something once `picked` is true. */
   build: number
+  /** True once the host has picked or drawn what to build. */
+  picked: boolean
+  /** True when the pick came out of the draw. */
+  drawn: boolean
   phaseStartedAt: number
   /** When the timer runs out, or null for phases that wait for the host. */
   phaseEndsAt: number | null
@@ -61,11 +70,17 @@ export function createGame(code: string, now: number): Game {
     code,
     phase: 'lobby',
     build: 0,
+    picked: false,
+    drawn: false,
     phaseStartedAt: now,
     phaseEndsAt: null,
     players: [],
-    builds: BUILDS.map(() => ({ pieces: {}, hint: false, done: false, run: null })),
+    builds: freshBuilds(),
   }
+}
+
+function freshBuilds(): BuildState[] {
+  return BUILDS.map(() => ({ pieces: {}, hint: false, done: false, run: null }))
 }
 
 export class RuleError extends Error {}
@@ -90,17 +105,41 @@ export function join(game: Game, id: string, name: string) {
   game.players.push({ id, name: clean })
 }
 
+/** The host picks what this game builds, or draws it at random. Either can change until the game starts. */
+export function choose(game: Game, which: number | 'draw', random: () => number = Math.random) {
+  if (game.phase !== 'lobby') throw new RuleError('This game has already started.')
+  if (which === 'draw') {
+    // A fresh draw never lands on what's already showing, so the button always does something.
+    const options = BUILDS.map((_, index) => index).filter((index) => !game.picked || index !== game.build)
+    game.build = options[Math.floor(random() * options.length)]!
+  } else {
+    if (!Number.isInteger(which) || !BUILDS[which]) throw new RuleError("That isn't one of the six.")
+    game.build = which
+  }
+  game.picked = true
+  game.drawn = which === 'draw'
+}
+
 export function start(game: Game, now: number) {
   if (game.phase !== 'lobby') throw new RuleError('This game has already started.')
   if (game.players.length === 0) throw new RuleError('Nobody has joined yet.')
+  if (!game.picked) throw new RuleError('Pick what you are building first, or draw one.')
   enter(game, 'mission', now)
+}
+
+/** Back to the lobby with the same team, to pick something else. */
+function again(game: Game, now: number) {
+  game.picked = false
+  game.drawn = false
+  game.builds = freshBuilds()
+  enter(game, 'lobby', now)
 }
 
 export function current(game: Game): BuildState {
   return game.builds[game.build]!
 }
 
-/** Who makes an ingredient this round: the six go round the table, starting one seat further on each round. */
+/** Who makes an ingredient: the six go round the table, starting one seat further on for each thing in the matrix. */
 export function maker(game: Game, build: number, ingredient: Ingredient): Player | undefined {
   if (!game.players.length) return undefined
   return game.players[(INGREDIENTS.indexOf(ingredient) + build) % game.players.length]
@@ -137,15 +176,13 @@ export function next(game: Game, now: number): boolean {
       enter(game, 'running', now)
       return true
     case 'result':
-      if (game.build < BUILDS.length - 1) {
-        game.build += 1
-        enter(game, 'learn', now)
-      } else {
-        enter(game, 'crossing', now)
-      }
+      enter(game, 'crossing', now)
       return false
     case 'crossing':
       enter(game, 'card', now)
+      return false
+    case 'card':
+      again(game, now)
       return false
     default:
       return false
@@ -238,19 +275,52 @@ export function outcome(build: number, pieces: Partial<Record<Ingredient, Piece>
   return { lines, problems, bonus, grade: nothing ? 0 : Math.max(0, 3 - problems) }
 }
 
-export function grade(game: Game, build: number): number {
-  const state = game.builds[build]!
-  return state.done ? outcome(build, state.pieces).grade : 0
+/** The ingredients a thing needs or is helped by, in matrix order. Each one is a plank of its bridge. */
+export function recipePlanks(build: number): Ingredient[] {
+  return INGREDIENTS.filter((ingredient) => BUILDS[build]!.recipe[ingredient] !== 'no')
 }
 
-export function material(game: Game, build: number): Material {
-  return MATERIALS[grade(game, build)]!
+export interface Plank {
+  ingredient: Ingredient
+  /** 3 is metal, 2 wood, 1 straw, 0 a hole. */
+  grade: number
+  material: Material
+}
+
+/**
+ * The bridge Tinsel's build makes, one plank per ingredient in the recipe. A good piece is metal, a trap wood,
+ * a missing piece a hole. An ingredient that only helps is metal when left out: it earns a bonus when it is there. Each piece for an ingredient this thing can't use
+ * confuses Tinsel and drops every plank one material.
+ */
+export function planks(build: number, pieces: Partial<Record<Ingredient, Piece>>): Plank[] {
+  const { lines } = outcome(build, pieces)
+  const wrong = lines.filter((line) => line.kind === 'wrong').length
+  const nothing = INGREDIENTS.every((ingredient) => !pieceText(build, pieces[ingredient]))
+  return recipePlanks(build).map((ingredient) => {
+    const kind = lines.find((line) => line.ingredient === ingredient)?.kind
+    const base = nothing ? 0 : kind === 'good' || kind === 'bonus' ? 3 : kind === 'trap' ? 2 : kind === 'missing' ? 0 : 3
+    const grade = Math.max(0, base - wrong)
+    return { ingredient, grade, material: MATERIALS[grade]! }
+  })
+}
+
+/** The bridge so far: no planks until Tinsel has run the build. */
+export function bridge(game: Game): Plank[] {
+  const state = current(game)
+  return game.picked && state.done ? planks(game.build, state.pieces) : []
+}
+
+/** What the weakest plank is made of, which is what the bridge is made of. A hole until it is built. */
+export function material(game: Game): Material {
+  const built = bridge(game)
+  return MATERIALS[built.length ? Math.min(...built.map((plank) => plank.grade)) : 0]!
 }
 
 export interface Crossing {
   /** The grade of the weakest plank, which is all that matters. */
   weakest: number
-  weakestPlank: number
+  /** The ingredient of the weakest plank, or null when nothing was built. */
+  weakestPlank: Ingredient | null
   /** One entry per baby, in queue order. */
   across: boolean[]
   saved: number
@@ -261,15 +331,16 @@ export interface Crossing {
 }
 
 export function crossing(game: Game): Crossing {
-  const grades = BUILDS.map((_, index) => grade(game, index))
-  const weakest = Math.min(...grades)
+  const built = bridge(game)
+  const weakest = built.length ? Math.min(...built.map((plank) => plank.grade)) : 0
   const across = BABIES.map((baby) => baby.weight <= weakest)
   const saved = across.filter(Boolean).length
-  const bonus = game.builds.reduce((total, state, index) => total + (state.done ? outcome(index, state.pieces).bonus : 0), 0)
-  const hintCost = game.builds.filter((state) => state.hint).length * HINT_COST
+  const state = current(game)
+  const bonus = state.done ? outcome(game.build, state.pieces).bonus : 0
+  const hintCost = state.hint ? HINT_COST : 0
   return {
     weakest,
-    weakestPlank: grades.indexOf(weakest),
+    weakestPlank: built.find((plank) => plank.grade === weakest)?.ingredient ?? null,
     across,
     saved,
     bonus,

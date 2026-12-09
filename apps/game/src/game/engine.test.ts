@@ -2,19 +2,43 @@ import { describe, expect, it } from 'vitest'
 
 import { BUILDS, HINT_COST, INGREDIENTS } from './content'
 import type { Ingredient } from './content'
-import { PHASE_SECONDS, RuleError, applyRun, createGame, crossing, join, maker, mine, next, outcome, setPiece, start, takeHint, tick } from './engine'
+import {
+  PHASE_SECONDS,
+  RuleError,
+  applyRun,
+  bridge,
+  choose,
+  createGame,
+  crossing,
+  join,
+  maker,
+  material,
+  mine,
+  next,
+  outcome,
+  planks,
+  recipePlanks,
+  setPiece,
+  start,
+  takeHint,
+  tick,
+} from './engine'
 import type { Game, Piece } from './engine'
 
-function gameWith(players: number): Game {
+const PROMPT = BUILDS.findIndex((build) => build.name === 'Prompt')
+const AGENT = BUILDS.findIndex((build) => build.name === 'Agent')
+
+function gameWith(players: number, pick = PROMPT): Game {
   const game = createGame('ABCD', 0)
   for (let n = 0; n < players; n++) join(game, `p${n}`, `Player ${n}`)
+  choose(game, pick)
   start(game, 0)
   return game
 }
 
-/** A game that has heard the mission and is looking at the first concept. */
-function ready(players: number): Game {
-  const game = gameWith(players)
+/** A game that has heard the mission and is looking at what it builds. */
+function ready(players: number, pick = PROMPT): Game {
+  const game = gameWith(players, pick)
   next(game, 0)
   return game
 }
@@ -59,6 +83,41 @@ describe('the content', () => {
   })
 })
 
+describe('picking what to build', () => {
+  it('picks one of the six, or draws a different one from what is showing', () => {
+    const game = createGame('ABCD', 0)
+    choose(game, AGENT)
+    expect([game.build, game.picked, game.drawn]).toEqual([AGENT, true, false])
+    choose(game, 0)
+    choose(game, 'draw', () => 0)
+    expect([game.build, game.drawn]).toEqual([1, true])
+    expect(() => choose(game, 99)).toThrow(RuleError)
+  })
+
+  it("won't start without a pick, and won't change it once started", () => {
+    const game = createGame('ABCD', 0)
+    join(game, 'p0', 'Sam')
+    expect(() => start(game, 0)).toThrow(RuleError)
+    choose(game, PROMPT)
+    start(game, 0)
+    expect(() => choose(game, AGENT)).toThrow(RuleError)
+  })
+
+  it('plays one round, then the crossing, then back to the lobby with the same team', () => {
+    const game = ready(2)
+    playRound(game, best(PROMPT))
+    next(game, 0)
+    expect(game.phase).toBe('crossing')
+    next(game, 0)
+    expect(game.phase).toBe('card')
+    next(game, 0)
+    expect(game.phase).toBe('lobby')
+    expect(game.players).toHaveLength(2)
+    expect(game.picked).toBe(false)
+    expect(game.builds[PROMPT]!.done).toBe(false)
+  })
+})
+
 describe('joining and starting', () => {
   it('takes up to four players and no more', () => {
     const game = createGame('ABCD', 0)
@@ -66,7 +125,7 @@ describe('joining and starting', () => {
     expect(() => join(game, 'p4', 'Late')).toThrow(RuleError)
   })
 
-  it('opens with the mission, then the first concept', () => {
+  it('opens with the mission, then what it builds', () => {
     const game = gameWith(2)
     expect(game.phase).toBe('mission')
     next(game, 0)
@@ -142,13 +201,43 @@ describe('the clock and the run', () => {
   })
 })
 
+describe('the bridge', () => {
+  it('has one plank per ingredient the thing needs or is helped by', () => {
+    expect(recipePlanks(PROMPT)).toEqual(['model', 'instructions', 'knowledge', 'evals'])
+    expect(recipePlanks(AGENT)).toEqual([...INGREDIENTS])
+  })
+
+  it('is metal for good pieces, wood for a trap, a hole for a missing piece and metal where a helper is left out', () => {
+    const grades = (pieces: Partial<Record<Ingredient, Piece>>) => planks(PROMPT, pieces).map((plank) => plank.material)
+    expect(grades(best(PROMPT))).toEqual(['metal', 'metal', 'metal', 'metal'])
+    expect(grades({ model: { card: 'p-model-trap' }, instructions: { card: 'p-inst' } })).toEqual(['wood', 'metal', 'metal', 'metal'])
+    expect(grades({ model: { card: 'p-model' } })).toEqual(['metal', 'hole', 'metal', 'metal'])
+  })
+
+  it('drops every plank one material for each piece this thing cannot use', () => {
+    const pieces = { ...best(PROMPT), loop: { card: 'p-loop' } }
+    expect(planks(PROMPT, pieces).map((plank) => plank.material)).toEqual(['wood', 'wood', 'wood', 'wood'])
+    expect(planks(PROMPT, { ...pieces, tools: { card: 'p-tools' } })[0]!.material).toBe('straw')
+  })
+
+  it('makes nothing from nothing', () => {
+    expect(planks(AGENT, {}).every((plank) => plank.material === 'hole')).toBe(true)
+  })
+
+  it('stays a gap until Tinsel has run the build', () => {
+    const game = ready(1)
+    expect(bridge(game)).toEqual([])
+    playRound(game, best(PROMPT))
+    expect(bridge(game)).toHaveLength(4)
+    expect(material(game)).toBe('metal')
+  })
+})
+
 describe('the crossing', () => {
   it('gets every baby across a bridge of metal planks', () => {
-    const game = ready(3)
-    BUILDS.forEach((_, index) => {
-      playRound(game, best(index))
-      next(game, 0)
-    })
+    const game = ready(3, AGENT)
+    playRound(game, best(AGENT))
+    next(game, 0)
     expect(game.phase).toBe('crossing')
     const result = crossing(game)
     expect(result.saved).toBe(10)
@@ -156,24 +245,31 @@ describe('the crossing', () => {
   })
 
   it('is only as strong as the weakest plank, and charges for hints', () => {
-    const game = ready(2)
-    BUILDS.forEach((_, index) => {
-      const pieces = best(index)
-      if (index === 2) delete pieces.tools
-      next(game, 0)
-      if (index === 0) takeHint(game)
-      for (const key of INGREDIENTS) {
-        if (pieces[key]) setPiece(game, maker(game, game.build, key)!.id, key, pieces[key]!)
-      }
-      next(game, 0)
-      next(game, 0)
-      applyRun(game, null, 0)
-      next(game, 0)
-    })
+    const game = ready(2, AGENT)
+    next(game, 0)
+    takeHint(game)
+    const pieces = best(AGENT)
+    delete pieces.tools
+    for (const key of INGREDIENTS) {
+      if (pieces[key]) setPiece(game, maker(game, game.build, key)!.id, key, pieces[key]!)
+    }
+    next(game, 0)
+    next(game, 0)
+    applyRun(game, null, 0)
     const result = crossing(game)
-    expect(result.weakestPlank).toBe(2)
-    expect(result.saved).toBe(8)
+    expect(result.weakestPlank).toBe('tools')
+    expect(result.saved).toBe(0)
     expect(result.hintCost).toBe(HINT_COST)
-    expect(result.score).toBe(80 + result.bonus - HINT_COST)
+    expect(result.score).toBe(-HINT_COST)
+  })
+
+  it('gets everyone across without the ingredients that only help, and counts the bonus for the ones that are there', () => {
+    const game = ready(2)
+    playRound(game, { model: { card: 'p-model' }, instructions: { card: 'p-inst' }, knowledge: { card: 'p-know' } })
+    const result = crossing(game)
+    expect(result.saved).toBe(10)
+    expect(result.won).toBe(true)
+    expect(result.score).toBe(100 + result.bonus)
+    expect(result.bonus).toBeGreaterThan(0)
   })
 })

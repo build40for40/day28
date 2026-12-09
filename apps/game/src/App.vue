@@ -56,11 +56,11 @@ function join() {
       <ol class="steps">
         <li>Put the game on the big screen everyone can see. It shows four letters.</li>
         <li>Everyone joins on their own phone with those four letters.</li>
-        <li>Each round the screen shows something people say at work, like "I built an agent".</li>
-        <li>Your phone holds secret ingredient cards. Talk, then tap the right ones onto the plank. Nobody types.</li>
-        <li>After six planks the babies cross. A lazy plank is made of straw, and babies are heavy.</li>
+        <li>Pick something people say at work, like "I built an agent", or draw one at random.</li>
+        <li>Your phone holds your own ingredients. Pick a card, write a line of your own or leave it out, then fix the build together.</li>
+        <li>Each ingredient it needs becomes a plank, then the babies cross. A lazy plank is made of straw, and babies are heavy.</li>
       </ol>
-      <p class="muted small">Up to four players, about 20 minutes. No babies are harmed.</p>
+      <p class="muted small">Up to four players, about 5 minutes a game. No babies are harmed.</p>
     </section>
 
     <section class="panel stack">
