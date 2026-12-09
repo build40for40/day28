@@ -1,26 +1,61 @@
-/** Everything the game says: the story, the five planks, the private cards and the babies. No logic lives here. */
+/** Everything the game says: the mission, the practice round, the planks, the secret clues and the babies. No logic lives here. */
 
 export const ROLES = ['briefer', 'librarian', 'coach', 'fixer'] as const
 export type Role = (typeof ROLES)[number]
 
-export const ROLE_NAMES: Record<Role, string> = {
-  briefer: 'The Briefer',
-  librarian: 'The Librarian',
-  coach: 'The Coach',
-  fixer: 'The Fixer',
-}
-
-export const ROLE_BLURBS: Record<Role, string> = {
-  briefer: 'You own the words: who the agent is and how it sounds.',
-  librarian: 'You own the facts: what the agent knows and what it leaves out.',
-  coach: 'You own the playbook: what the agent says every single time.',
-  fixer: 'You own the hands: what the agent can actually do.',
-}
+/** The one line everybody should be able to repeat. It stays on every phone. */
+export const MISSION = 'Write the instructions for an AI sales agent that gets nurseries to book a call with us.'
 
 export const STORY =
-  'You four have just joined Pram & Circumstance. We service prams for nurseries. ' +
-  'We have 200 leads in a messy spreadsheet, one tired salesperson, and no time. ' +
-  'Build us an agent that turns leads into booked calls before lunch ends.'
+  'We are Pram & Circumstance. We service prams for nurseries, at £45 a pram. ' +
+  'We have 200 nurseries to contact, one tired salesperson, and no time.'
+
+/** The briefing the main screen reads out before anything else happens. */
+export const BRIEFING = [
+  { title: 'Who we are', text: 'Pram & Circumstance. We service prams for nurseries, at £45 a pram.' },
+  { title: 'Your mission', text: MISSION },
+  {
+    title: 'The babies',
+    text: 'Every baby is a nursery we want as a customer. Good instructions build a strong bridge. Get 7 of the 10 across and you win.',
+  },
+]
+
+export const HOW_A_ROUND_WORKS = [
+  'Watch our agent mess up a chat.',
+  'Everyone writes their own bit on their phone, using the secret clues only they can see.',
+  'One of you joins the bits into one answer. Talk, because nobody can see your clues.',
+  'The judge scores it and the plank gets built.',
+]
+
+/** Plain names for the three things the judge looks for. */
+export const TICK_NAMES = {
+  specific: 'Clear enough for a stranger',
+  grounded: 'Uses your secret clues',
+  checkable: 'You could check it worked',
+} as const
+
+/** The practice round: one lazy answer and one good one, for a different business so nothing is given away. */
+export const PRACTICE = {
+  task: 'A dog groomer asked for instructions for their booking agent. Here are two answers.',
+  bad: {
+    text: 'Be friendly and helpful and book lots of dogs in.',
+    material: 'hole' as const,
+    ticks: [
+      { pass: false, key: 'specific' as const, reason: 'Which dogs? Where? A stranger would have to guess.' },
+      { pass: false, key: 'grounded' as const, reason: 'None of the facts from the clues made it in.' },
+      { pass: false, key: 'checkable' as const, reason: 'There is no way to tell if the agent got it right.' },
+    ],
+  },
+  good: {
+    text: 'You are Biscuit, a cheerful booking assistant for Wag & Co. Only talk to owners of dogs under 30kg in Leeds. Ask the breed and the date of the last groom before you offer a slot. Never promise a slot today. If the dog is too big, say a kind no and stop.',
+    material: 'metal' as const,
+    ticks: [
+      { pass: true, key: 'specific' as const, reason: 'It names who, where and what to ask.' },
+      { pass: true, key: 'grounded' as const, reason: 'The 30kg limit, Leeds and "no slots today" all came from the clues.' },
+      { pass: true, key: 'checkable' as const, reason: 'Read any chat and you can see whether it followed each rule.' },
+    ],
+  },
+}
 
 export const PLANK_LIMIT = 600
 
@@ -33,15 +68,13 @@ export interface Plank {
   name: string
   nickname: string
   builds: string
-  /** The role that holds the pen in the collab. Everyone leads plank 5, so the Briefer holds the pen there. */
-  lead: Role
   /** The sales chat the team watches go wrong. */
   failure: ChatLine[]
   failureCaption: string
   question: string
-  /** What each role writes in the solo. */
+  /** What each clue holder writes in the solo. */
   tasks: Record<Role, string>
-  /** Facts only that role can see. */
+  /** Facts only that clue holder can see. */
   cards: Record<Role, string[]>
   /** Three hints, each dearer than the last. The first is always another question. */
   hints: [string, string, string]
@@ -51,12 +84,11 @@ export interface Plank {
   grounding: string[]
 }
 
-export const PLANKS: Plank[] = [
+const ALL_PLANKS: Plank[] = [
   {
-    name: 'Prompting',
-    nickname: 'the brief',
+    name: 'The brief',
+    nickname: 'who it is',
     builds: 'Who the agent is, who it sells to, what a qualified lead looks like and what it must never promise.',
-    lead: 'briefer',
     failure: [
       { who: 'agent', text: 'Hi Dave! Is your pram due a service? We do a full check for nurseries.' },
       { who: 'buyer', text: "I'm 54 and I own a canoe." },
@@ -89,10 +121,9 @@ export const PLANKS: Plank[] = [
     grounding: ['nurser', '10', 'london', 'same day', 'discount', 'three sentences', 'neighbour', 'last service'],
   },
   {
-    name: 'Context',
-    nickname: 'the facts',
+    name: 'The facts',
+    nickname: 'what it knows',
     builds: 'The facts the agent works from: a clean lead list, prices and answers to common objections.',
-    lead: 'librarian',
     failure: [
       { who: 'buyer', text: 'How much for 12 prams?' },
       { who: 'agent', text: 'Great question! That will be £3 per pram. Or possibly £900. Both feel right.' },
@@ -132,7 +163,6 @@ export const PLANKS: Plank[] = [
     name: 'Skills',
     nickname: 'the playbook',
     builds: 'Three repeatable playbooks: qualify a lead, answer "too expensive" and follow up after silence.',
-    lead: 'coach',
     failure: [
       { who: 'buyer', text: 'Sounds too expensive.' },
       { who: 'agent', text: 'Value is a journey. Have you considered that prams are, in a sense, priceless?' },
@@ -166,7 +196,6 @@ export const PLANKS: Plank[] = [
     name: 'Agents',
     nickname: 'the hands',
     builds: 'The tools and the loop: look up the lead, check the diary, book the call, update the record, hand over.',
-    lead: 'fixer',
     failure: [
       { who: 'buyer', text: "Yes, let's do it. Thursday works." },
       { who: 'agent', text: 'Brilliant!' },
@@ -200,10 +229,9 @@ export const PLANKS: Plank[] = [
     grounding: ['look up', 'diary', 'book', 'update', 'record', 'tuesday', 'thursday', '30 prams', 'discount', 'human', 'remember'],
   },
   {
-    name: 'Evals',
-    nickname: 'the test buyers',
+    name: 'The test',
+    nickname: 'does it work',
     builds: 'Four difficult test buyers and the one fix you would make after watching them.',
-    lead: 'briefer',
     failure: [
       { who: 'buyer', text: 'Lovely, book me in!' },
       { who: 'agent', text: 'Done. Thursday at 10.' },
@@ -234,6 +262,12 @@ export const PLANKS: Plank[] = [
     grounding: ['haggl', '£45', 'childminder', 'leeds', 'two prams', 'ai', 'bot', '50%', 'human', 'one thing', 'pass'],
   },
 ]
+
+/**
+ * The planks a game plays. The simple game is three: tell it who it is, give it the facts, test it.
+ * The playbook and the tools are written and waiting in ALL_PLANKS for a longer game.
+ */
+export const PLANKS: Plank[] = [ALL_PLANKS[0]!, ALL_PLANKS[1]!, ALL_PLANKS[4]!]
 
 export const MATERIALS = ['hole', 'straw', 'wood', 'metal'] as const
 export type Material = (typeof MATERIALS)[number]

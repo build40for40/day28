@@ -3,7 +3,7 @@
 import { BABIES, HINT_COSTS, MATERIALS, PLANK_LIMIT, PLANKS, ROLES, WIN_AT } from './content'
 import type { Material, Role } from './content'
 
-export type Phase = 'lobby' | 'watch' | 'question' | 'solo' | 'collab' | 'judging' | 'result' | 'crossing' | 'card'
+export type Phase = 'lobby' | 'mission' | 'practice' | 'watch' | 'solo' | 'collab' | 'judging' | 'result' | 'crossing' | 'card'
 
 export interface Player {
   id: string
@@ -45,10 +45,9 @@ export interface Game {
 
 export const MAX_PLAYERS = 4
 
-/** Seconds on the clock for each timed phase. Seven minutes a plank, with the last one for the test. */
+/** Seconds on the clock for each timed phase. The mission and the practice round wait for the host. */
 export const PHASE_SECONDS: Partial<Record<Phase, number>> = {
-  watch: 30,
-  question: 30,
+  watch: 45,
   solo: 120,
   collab: 180,
 }
@@ -90,22 +89,22 @@ export function join(game: Game, id: string, name: string) {
   game.players.push({ id, name: clean, roles: [] })
 }
 
-/** Deals the four roles round the table, so two players get two each and one player gets the lot. */
+/** Deals the four sets of secret clues round the table, so two players get two each and one player gets the lot. */
 export function start(game: Game, now: number) {
   if (game.phase !== 'lobby') throw new RuleError('This game has already started.')
   if (game.players.length === 0) throw new RuleError('Nobody has joined yet.')
   for (const player of game.players) player.roles = []
   ROLES.forEach((role, index) => game.players[index % game.players.length]!.roles.push(role))
-  enter(game, 'watch', now)
+  enter(game, 'mission', now)
 }
 
 export function current(game: Game): PlankState {
   return game.planks[game.plank]!
 }
 
+/** The pen goes round the table, one player per plank. */
 export function penHolder(game: Game): Player | undefined {
-  const lead = PLANKS[game.plank]!.lead
-  return game.players.find((player) => player.roles.includes(lead))
+  return game.players[game.plank % game.players.length]
 }
 
 /** What the pen holder starts the collab with: everyone's piece, in role order. */
@@ -121,10 +120,13 @@ export function draftFromPieces(state: PlankState): string {
  */
 export function next(game: Game, now: number): boolean {
   switch (game.phase) {
-    case 'watch':
-      enter(game, 'question', now)
+    case 'mission':
+      enter(game, 'practice', now)
       return false
-    case 'question':
+    case 'practice':
+      enter(game, 'watch', now)
+      return false
+    case 'watch':
       enter(game, 'solo', now)
       return false
     case 'solo':

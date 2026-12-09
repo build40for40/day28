@@ -7,7 +7,8 @@ import type { Game } from './game/engine'
 
 const props = defineProps<{ game: Game; saved?: number | null }>()
 
-const WIDTH = 98
+const STEP = 516 / PLANKS.length
+const WIDTH = STEP - 6
 const planks = computed(() =>
   PLANKS.map((plank, index) => {
     const state = props.game.planks[index]!
@@ -15,7 +16,7 @@ const planks = computed(() =>
     return {
       name: plank.name,
       nickname: plank.nickname,
-      x: 124 + index * 104,
+      x: 124 + index * STEP,
       kind: judged ? material(state) : 'unbuilt',
       current: index === props.game.plank && !['lobby', 'crossing', 'card'].includes(props.game.phase),
     }
@@ -26,7 +27,7 @@ const waiting = computed(() => BABIES.length - (props.saved ?? 0))
 
 <template>
   <div class="bridge">
-    <svg viewBox="0 62 760 168" role="img" aria-label="The bridge: five planks between the queue of babies and a booked call">
+    <svg viewBox="0 62 760 168" role="img" aria-label="The bridge: the planks between the queue of babies and a booked call">
       <rect class="bank" x="0" y="120" width="120" height="110" />
       <rect class="bank" x="640" y="120" width="120" height="110" />
       <text class="label" x="12" y="146">THE QUEUE</text>
