@@ -81,6 +81,29 @@ From the Superthread page "Day28 Plan & Brief", under "Day 28" (board `day28`).
 - How the building blocks split across four players, and what the game master does.
 - Scoring details, and how long a round lasts.
 
+## Where the game is heading (after the third play test)
+
+The team has played the live game several times, wrote this down on Wednesday 9 December in the afternoon, and agreed on the first part.
+
+**Keep:** the game's shape and mechanics. One room per game, the private cards on each phone, the planks, the babies and the bridge all stay. The arcade idea (anyone builds any plank while a stream of babies walks) is dropped.
+
+**What didn't work in play:**
+
+- Players didn't understand the goal.
+- Players didn't understand what they were learning ("very verbal, no concepts introduced").
+- The right answers were far too narrow. Good prompt writers got scored as poor ones, because the judge checked answers against each player's secret clues rather than against the idea being taught.
+
+**The new direction:** rebuild the curriculum around a small set of near universal AI concepts. Master those (prompt, skill, knowledge and memory and so on) and you can build almost anything: agents, connectors (MCP servers), skills. The draft is the Superthread card "Concept matrix: agent concepts against AI building blocks" (card 553 on `day28`): concepts as rows (goal, instructions, context, tools, the loop, evals) against building blocks as columns (prompt, skill, connector, knowledge and memory, agent, permissions, evals). Samira owns the matrix and is settling what goes in it.
+
+- **A level teaches one thing to build** (say, a connector) and needs only some of the concepts, usually three to five. It's rare for a level to need all of them, so different levels reuse different subsets.
+- **Say the goal up front, for now.** Each level opens with what you're building and the concepts it needs ("You're building a connector. It needs a goal, context and tools"), and each plank is labelled with its concept. Samira may change this.
+
+**Still open:**
+
+- Which way round the matrix maps onto the game (a level per building block with a plank per concept, or the other way round). Samira decides once the matrix settles.
+- Scoring. The judge has to reward any good answer for a concept, not only the one the clues point to. This is the next thing to solve.
+- How many levels one sitting plays (one level picked at the start, or a path through several).
+
 ## Decided
 
 Don't record architecture, design or tech choices here until the team has made them.
