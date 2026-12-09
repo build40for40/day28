@@ -38,5 +38,13 @@
     "weight": "light",
     "fact": "The paperclip from Microsoft Office 97 who popped up to ask if you were writing a letter. The great grandparent of every AI assistant, and Microsoft's new Copilot character Mico still turns into him if you tap it enough times.",
     "look": "Clippy, the Microsoft Office paperclip helper, reimagined as a chubby toy: one paperclip bent into its classic shape, made of a thick, soft, rounded tube of glossy silver with a gentle lavender tint, so it reads clearly when tiny. Two big round googly eyes near the top, each a glossy white ball with a large black pupil, set slightly unevenly for a cheeky look. Two thick, bushy black eyebrows arched high above them, one raised more than the other, eager to help. It stands upright on the bottom curve of the clip, leaning in slightly. Silver lavender, white and black only."
+  },
+  {
+    "id": "duo",
+    "name": "Duo",
+    "maker": "Duolingo",
+    "weight": "medium",
+    "fact": "The Duolingo owl. Duolingo uses AI to write lessons and to let you practise real conversations, and in 2025 its boss told staff the company was going AI first.",
+    "look": "Duo, the Duolingo owl, as a chubby toy: a round, plump, egg-shaped body in bright lime green, like #58CC02, with a slightly lighter green face patch, two short pointed ear tufts on top of a flat head, and two small rounded wing flaps hanging at its sides. Two very big round white eyes with large dark grey pupils looking slightly up and to the side, a small orange beak, and three soft lighter green chevron marks on its chest. Two small orange feet. Green, white, grey and orange only."
   }
 ]
