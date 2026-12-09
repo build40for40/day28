@@ -1,6 +1,6 @@
 # The curriculum
 
-What the game teaches: the six ingredients every AI thing is made of, and which of them each buzzword really needs. The team never gets a lecture. Each round names something people say at work, the team picks the ingredients, and Tinsel the AI elf runs the job with exactly what they picked.
+What the game teaches: the six ingredients every AI thing is made of, and which of them each buzzword really needs. The team never gets a lecture. Each round names something people say at work, each player makes their ingredients alone, the team fixes the build together, and Tinsel the AI elf runs the job for real with exactly what they made.
 
 ## The six ingredients
 
@@ -41,7 +41,8 @@ Columns are things a worker could say they built. ● means you need it, ◐ mea
 
 1. Nine lessons on building a sales agent for a pram shop, taught by watching it fail and answering a question. Play test one: nobody knew the mission.
 2. Three lessons (the brief, the facts, the test) about an AI elf, with a sentence each to finish. Play tests two and three: too verbal, no concepts introduced, and the judge marked good answers down.
-3. This version: start from what an agent is made of, name every concept on the screen, and score from the cards so there is nothing to argue with.
+3. A card game: start from what an agent is made of, name every concept on the screen, and score from the cards so there is nothing to argue with. Play test four: it lost the solo then multiplayer flow and the feel of making something.
+4. This version: the same matrix, with a solo and a collab in every round, a line of your own beside the cards, and Claude running each build.
 
 ## For a longer course
 

@@ -10,15 +10,17 @@ What it teaches is in [curriculum.md](curriculum.md).
 | Length | About 20 minutes, one sitting |
 | Rounds | 6, one per column of the recipe matrix |
 | Babies | 10, and 7 across is a win |
-| Typing | None |
+| Typing | Optional. One line at most |
 
 ## One round
 
 | Beat | Timer | What happens |
 | --- | --- | --- |
-| The concept | 30 seconds | The screen shows something people say at work ("I built an agent"), what it means in plain words, and tonight's job for Tinsel. The team talks about which ingredients it needs |
-| Build it | 100 seconds | Each phone holds secret cards. Every card is one ingredient: some good, some traps, and some that this thing can't use at all. Players tap cards onto the plank and can take them back. The plank has one slot for every ingredient the thing needs or is helped by |
-| Tinsel runs it | No timer | The screen goes through the plank card by card and says what each one did. The plank turns to metal, wood or straw, the lesson is read out, and the matrix gains a column |
+| The concept | 30 seconds | The screen shows something people say at work ("I built an agent"), what it means in plain words, and tonight's job for Tinsel |
+| Solo | 75 seconds | The six ingredients are shared out, and move one seat round each round. On your phone, for each of yours, you pick a card, write one line of your own, or leave it out. Nobody sees anyone else's |
+| Together | 90 seconds | Every piece lands on the big screen as one build, labelled by ingredient and by who made it. The team reads it as Tinsel would and argues. Whoever made a piece can still change it or take it out |
+| Tinsel runs it | A few seconds | Claude plays Tinsel with exactly what the team built, and the screen shows what came out: the actual gift tag, the actual delivery log. A vague build gives a silly result |
+| The result | No timer | The screen goes through the build ingredient by ingredient, the plank turns to metal, wood or straw, the lesson is read out, and the matrix gains a column |
 
 The main screen is the host. It holds the start, next and "show the recipe" buttons.
 
@@ -26,7 +28,7 @@ The main screen is the host. It holds the start, next and "show the recipe" butt
 
 Every plank starts at three ticks. Each of these costs one:
 
-- An ingredient the thing needs that nobody played.
+- An ingredient the thing needs that was left out.
 - A trap: the right ingredient done badly ("Do something nice", "Santa's credit card, no limit").
 - An ingredient the thing can't use (a loop on a prompt, tools on a prompt).
 
@@ -45,7 +47,7 @@ The bridge is as strong as its weakest plank: metal gets 10 of 10 across, wood 8
 | A good card for an ingredient that helps but isn't needed | +2 |
 | Asking the screen to show the recipe | -5 |
 
-There is no AI judge. The score is a rule on the cards, so the same plank always gets the same result.
+There is no AI judge. The score comes from which ingredients are in the build, so the same build always gets the same result. A line in your own words counts as that ingredient being there, however good the line is. What Tinsel does with it on screen is the proof, and it never changes the score. If Claude does not answer in 25 seconds the round carries on without the run.
 
 ## What the team takes back to their desks
 
@@ -58,7 +60,9 @@ The finished recipe matrix, and one line for each of the six things, with the ma
 | "Are we selling prams?" | Swapped the pram shop for an AI elf delivering presents |
 | "We're shooting in the blind" | A mission briefing before round 1 |
 | The roles were confusing | No roles. Secret cards on every phone |
-| "Very verbal" | Nobody types. Players tap cards |
+| "Very verbal" | Cards for everything. Writing is optional and one line |
+| The card version lost the solo then multiplayer flow | A solo and a collab in every round |
+| It lost the feel of actually making a prompt | "Write my own", and Claude runs the build for real |
 | "No concepts introduced" | Every round names its concept before and after, and the six ingredients are colour coded everywhere |
 | "The scoring is whack" | No AI judge. The cards decide |
 
