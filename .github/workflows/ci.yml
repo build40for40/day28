@@ -51,10 +51,7 @@ jobs:
       - run: pnpm --filter game build
       # The Claude key is optional: without it the planks are judged by the rule book.
       - uses: build40for40/actions/deploy-worker@v1
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         with:
           api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           working-directory: apps/game
-          secrets: ANTHROPIC_API_KEY
           package-manager: ${{ steps.setup.outputs.package-manager }}

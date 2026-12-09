@@ -1,14 +1,48 @@
-/** Everything the game says: the mission, the practice round, the planks, the secret clues and the babies. No logic lives here. */
+/** Everything the game says: the mission, the six ingredients, the recipe matrix, the cards and the babies. No logic lives here. */
 
-export const ROLES = ['briefer', 'librarian', 'coach', 'fixer'] as const
-export type Role = (typeof ROLES)[number]
+/** The rows of the matrix: the building blocks every AI thing is made from. */
+export const INGREDIENTS = ['model', 'instructions', 'knowledge', 'tools', 'loop', 'evals'] as const
+export type Ingredient = (typeof INGREDIENTS)[number]
+
+export const INGREDIENT_INFO: Record<Ingredient, { name: string; plain: string; missing: string }> = {
+  model: {
+    name: 'Model',
+    plain: 'The brain. The AI that reads and writes.',
+    missing: 'No model. Nothing was thinking, so nothing happened.',
+  },
+  instructions: {
+    name: 'Instructions',
+    plain: 'What you tell it: the job, the rules and the nevers.',
+    missing: 'No instructions. Tinsel guessed what you wanted, badly.',
+  },
+  knowledge: {
+    name: 'Knowledge',
+    plain: 'What it knows: the facts, files and lists you give it.',
+    missing: 'No knowledge. Tinsel made the facts up.',
+  },
+  tools: {
+    name: 'Tools',
+    plain: 'What it can touch: the systems it can look in and act on.',
+    missing: "No tools. Tinsel knew what to do and couldn't touch anything.",
+  },
+  loop: {
+    name: 'The loop',
+    plain: 'Look, decide, act, check, and again until the job is done.',
+    missing: 'No loop. Tinsel did one step and stopped.',
+  },
+  evals: {
+    name: 'Evals',
+    plain: 'How you test it on the tricky cases before you trust it.',
+    missing: 'No evals. It went out untested and you found out on the night.',
+  },
+}
 
 /** The one line everybody should be able to repeat. It stays on every phone. */
-export const MISSION = 'Write the instructions for Tinsel, our AI elf, so every child gets the right present.'
+export const MISSION = 'Give Tinsel, our AI elf, the right ingredients for each job, so every child gets the right present.'
 
 export const STORY =
   "We are Santa's workshop. It is Christmas Eve, the elves are swamped, " +
-  'and Santa has hired an AI elf called Tinsel to deliver the presents. Tinsel only does what its instructions say.'
+  'and Santa has hired an AI elf called Tinsel. Tinsel can only use what you give it.'
 
 /** The briefing the main screen reads out before anything else happens. */
 export const BRIEFING = [
@@ -16,184 +50,170 @@ export const BRIEFING = [
   { title: 'Your mission', text: MISSION },
   {
     title: 'The babies',
-    text: 'Every baby is waiting for a present on the far side. Good instructions build a strong bridge. Get 7 of the 10 across and you win.',
+    text: 'Every baby is waiting for a present on the far side. Each thing you build well is a strong plank. Get 7 of the 10 across and you win.',
   },
 ]
 
 export const HOW_A_ROUND_WORKS = [
-  'Watch Tinsel get a delivery wrong.',
-  'Everyone gets one sentence to finish on their phone. The answer is hiding in the secret clues only they can see.',
-  'The sentences join into one set of instructions. One of you tidies it while everyone talks.',
-  'The judge scores it and the plank gets built.',
+  'The screen shows something people say at work, like "I built an agent", and what it means.',
+  'Your phone holds secret cards. Each card is one ingredient. Some are good and some are traps.',
+  'Talk, then tap the cards that thing really needs onto the plank. Nobody types.',
+  'Tinsel runs the job with exactly what you gave it, and the plank gets built.',
 ]
 
-/** Plain names for the three things the judge looks for. */
-export const TICK_NAMES = {
-  specific: 'Clear enough for a stranger',
-  grounded: 'Uses your secret clues',
-  checkable: 'You could check it worked',
-} as const
+/** A cell of the matrix: does this thing need this ingredient? */
+export type Need = 'need' | 'helps' | 'no'
 
-/** The practice round: one lazy answer and one good one, for a different business so nothing is given away. */
-export const PRACTICE = {
-  task: 'A dog groomer asked for instructions for their booking agent. Here are two answers.',
-  bad: {
-    text: 'Be friendly and helpful and book lots of dogs in.',
-    material: 'hole' as const,
-    ticks: [
-      { pass: false, key: 'specific' as const, reason: 'Which dogs? Where? No names and no numbers.' },
-      { pass: false, key: 'grounded' as const, reason: 'None of the facts from the clues made it in.' },
-      { pass: false, key: 'checkable' as const, reason: 'There is no way to tell if the agent got it right.' },
-    ],
-  },
-  good: {
-    text:
-      'WHO IT IS: You are Biscuit, and you sound like a cheerful friend.\n' +
-      'WHO GETS A SLOT: Only talk to owners of dogs under 30kg in Leeds.\n' +
-      'READY TO GO: A booking is ready when they name the breed and the date of the last groom.\n' +
-      'NEVER: Never promise a slot today.',
-    material: 'metal' as const,
-    ticks: [
-      { pass: true, key: 'specific' as const, reason: 'It names who, where and what to ask.' },
-      { pass: true, key: 'grounded' as const, reason: 'The 30kg limit, Leeds and "no slots today" all came from the clues.' },
-      { pass: true, key: 'checkable' as const, reason: 'Read any chat and you can see whether it followed each rule.' },
-    ],
-  },
-}
-
-export const PLANK_LIMIT = 600
-
-export interface ChatLine {
-  who: 'agent' | 'buyer'
+export interface Card {
+  id: string
+  ingredient: Ingredient
   text: string
+  /** A trap is the right kind of ingredient done badly. */
+  trap?: boolean
+  /** What happens when this card is on the plank and shouldn't be: a trap, or an ingredient this thing can't use. */
+  why?: string
 }
 
-export interface Frame {
-  label: string
-  starter: string
-}
-
-export interface Plank {
+/** One column of the matrix, and one plank of the bridge. */
+export interface Build {
+  /** What a colleague would say. */
+  claim: string
+  /** Short enough to sit above a plank. */
   name: string
-  nickname: string
-  builds: string
-  /** The chat the team watches go wrong. */
-  failure: ChatLine[]
-  failureCaption: string
-  question: string
-  /** The sentence each clue holder finishes in the solo: a label for their part of the plank and a starter with blanks. */
-  tasks: Record<Role, Frame>
-  /** Facts only that clue holder can see. */
-  cards: Record<Role, string[]>
-  /** Three hints, each dearer than the last. The first is always another question. */
-  hints: [string, string, string]
-  /** What the judge looks for on this plank. */
-  rubric: string
-  /** Words the rule book judge counts as proof the team used their cards. */
-  grounding: string[]
+  /** The concept in plain words, shown before anybody plays a card. */
+  means: string
+  /** What Tinsel has to do this round. */
+  job: string
+  recipe: Record<Ingredient, Need>
+  cards: Card[]
+  /** The line everybody should leave the round with. */
+  lesson: string
 }
 
-export const PLANKS: Plank[] = [
+const ALL: Record<Ingredient, Need> = {
+  model: 'need',
+  instructions: 'need',
+  knowledge: 'need',
+  tools: 'need',
+  loop: 'need',
+  evals: 'need',
+}
+
+export const BUILDS: Build[] = [
   {
-    name: 'The brief',
-    nickname: 'who it is',
-    builds: 'Who Tinsel is, who gets a present, when a present is ready to go and what Tinsel must never do.',
-    failure: [
-      { who: 'agent', text: "Hello little one! I've left you a unicorn. Santa promises a pony next year!" },
-      { who: 'buyer', text: "I'm 54. I didn't ask for anything." },
-      { who: 'agent', text: "You're welcome, small child! I'll wake you up when the pony arrives." },
-      { who: 'buyer', text: 'Please get out of my kitchen.' },
+    claim: 'I wrote a prompt',
+    name: 'Prompt',
+    means: 'A prompt is the words you give an AI for one job. It reads them, answers once and stops.',
+    job: "Get Tinsel to write the gift tag for Mia's present.",
+    recipe: { model: 'need', instructions: 'need', knowledge: 'helps', tools: 'no', loop: 'no', evals: 'helps' },
+    cards: [
+      { id: 'p-model', ingredient: 'model', text: 'A language model' },
+      { id: 'p-loop', ingredient: 'loop', text: 'Keep going until every tag in the workshop is done', why: 'A prompt answers once and stops. There is no loop.' },
+      { id: 'p-inst', ingredient: 'instructions', text: 'Write one cheerful rhyme for the tag, 12 words at most' },
+      { id: 'p-inst-trap', ingredient: 'instructions', text: 'Do something nice', trap: true, why: 'Tinsel wrote four pages about reindeer. Vague in, vague out.' },
+      { id: 'p-tools', ingredient: 'tools', text: 'The key to the sleigh', why: "A prompt can't use tools. It only writes back." },
+      { id: 'p-know', ingredient: 'knowledge', text: 'Mia is 6 and asked for a book about sharks' },
+      { id: 'p-model-trap', ingredient: 'model', text: 'A spreadsheet', trap: true, why: "A spreadsheet can't read your prompt. You need a model." },
+      { id: 'p-evals', ingredient: 'evals', text: 'Check: is it a rhyme, and is it under 12 words?' },
     ],
-    failureCaption: 'Tinsel delivered to a grown up and promised a pony.',
-    question: 'Who should get a present, and what should Tinsel never promise?',
-    tasks: {
-      briefer: { label: 'Who it is', starter: 'You are ___, and you sound like ___.' },
-      librarian: { label: 'Who gets a present', starter: 'Only deliver to ___.' },
-      coach: { label: 'Ready to go', starter: 'A present is ready to deliver when ___.' },
-      fixer: { label: 'Never', starter: 'Never ___.' },
-    },
-    cards: {
-      briefer: ['The AI elf is called Tinsel.', 'Tinsel sounds cheerful and writes every gift tag as one short rhyme.'],
-      librarian: ['Presents are only for children on the Nice List.', 'This sleigh only covers London.'],
-      coach: ['A present is ready when it is wrapped, has a name tag and the child is asleep.'],
-      fixer: ['Never wake a child.', 'Never promise a pony. Santa has no ponies.'],
-    },
-    hints: [
-      'If a brand new elf read this on their first night, what would they still have to ask you?',
-      'A dog groomer wrote: "You are Biscuit, and you sound like a cheerful friend. Only talk to owners of dogs under 30kg in Leeds. A booking is ready when they name the breed and the last groom. Never promise a slot today."',
-      'You are Tinsel, and you sound cheerful, with one short rhyme on every tag. Only deliver to children on the Nice List in London. A present is ready when it is wrapped, has a name tag and the child is asleep. Never wake a child and never promise a pony. Check 1 thing before every drop: is the name on the Nice List?',
-    ],
-    rubric:
-      'A brief for an AI elf that delivers presents. It should say who the elf is and how it sounds, who gets a present, when a present is ready to deliver, and what the elf must never do.',
-    grounding: ['tinsel', 'rhyme', 'nice list', 'london', 'wrapped', 'name tag', 'asleep', 'wake', 'pony', 'cheerful'],
+    lesson: 'A prompt is a model plus instructions. It only knows what you paste in, and it cannot act.',
   },
   {
-    name: 'The facts',
-    nickname: 'what it knows',
-    builds: 'The facts Tinsel works from: which present goes to whom, what to do at tricky houses and a clean list.',
-    failure: [
-      { who: 'buyer', text: 'Which present is for Mia?' },
-      { who: 'agent', text: 'Great question! A drum kit. Or possibly a hamster. Both feel right.' },
-      { who: 'buyer', text: "You also came down our chimney twice. We don't have a chimney." },
+    claim: 'I made a skill',
+    name: 'Skill',
+    means: 'A skill is a reusable pack for one kind of job: the method, the facts it needs and sometimes a script. The AI opens it only when that job comes up.',
+    job: 'Teach Tinsel how to wrap any present, the same way every time.',
+    recipe: { model: 'need', instructions: 'need', knowledge: 'need', tools: 'helps', loop: 'no', evals: 'helps' },
+    cards: [
+      { id: 's-inst', ingredient: 'instructions', text: 'The wrapping steps: measure, cut, fold, tape, tag' },
+      { id: 's-know-trap', ingredient: 'knowledge', text: "Every book in Santa's library", trap: true, why: 'Tinsel is still reading. A skill carries only what the job needs.' },
+      { id: 's-loop', ingredient: 'loop', text: 'Run all night without being asked', why: "A skill doesn't run itself. Something has to pick it up and use it." },
+      { id: 's-model', ingredient: 'model', text: 'A language model' },
+      { id: 's-inst-trap', ingredient: 'instructions', text: 'Wrap it however you feel today', trap: true, why: 'Every present came out different. A skill is the same method every time.' },
+      { id: 's-know', ingredient: 'knowledge', text: 'The size chart: which paper fits which box' },
+      { id: 's-tools', ingredient: 'tools', text: 'A script that prints the name tag' },
+      { id: 's-evals', ingredient: 'evals', text: 'Test it on a football, the awkward one' },
     ],
-    failureCaption: 'Tinsel guessed the present, then visited the same house twice.',
-    question: 'Where would a new elf have looked that up?',
-    tasks: {
-      briefer: { label: 'The presents', starter: 'Children under 5 get ___. Children aged 5 and over get ___.' },
-      librarian: { label: 'Leave out', starter: 'Do not give Tinsel ___, because ___.' },
-      coach: { label: 'Tricky houses', starter: 'If ___, then ___.' },
-      fixer: { label: 'Clean the list', starter: 'Before it starts, remove ___ from the list.' },
-    },
-    cards: {
-      briefer: ['Children under 5 get a teddy.', 'Children aged 5 and over get a book.', 'Everyone gets a satsuma.'],
-      librarian: [
-        'Tinsel reads everything you give it, every time. More is slower.',
-        "Santa's home address and Mrs Claus's recipes are in the list. They should not be.",
-      ],
-      coach: ['No chimney: use the letterbox.', 'Dog in the house: leave a biscuit first.', 'Child awake: come back later.'],
-      fixer: ['38 of the 200 names are on the list twice.', '21 families have moved house.', '9 children are on the Naughty List.'],
-    },
-    hints: [
-      'Which of these facts does Tinsel need at every single house, and which never?',
-      'A bakery wrote: "The agent gets: today\'s prices (loaf £4, dozen rolls £5) and the delivery area. It does not get the staff rota, because it never needs it. If the shop is shut, then leave the order next door. Before it starts, remove closed shops from the list."',
-      "Children under 5 get a teddy, 5 and over get a book, and everyone gets a satsuma. Do not give Tinsel Santa's address or the recipes, because it never needs them. If there is no chimney, use the letterbox. If there is a dog, leave a biscuit. If the child is awake, come back later. Before it starts, remove the 38 names listed twice, the 21 families who moved and the 9 on the Naughty List.",
-    ],
-    rubric:
-      'The facts for an AI elf that delivers presents. It should say which present goes to whom, what is left out and why, what to do at tricky houses (no chimney, a dog, a child awake), and how the list is cleaned (names listed twice, families who moved, the Naughty List).',
-    grounding: ['teddy', 'book', 'satsuma', 'address', 'recipe', 'letterbox', 'biscuit', 'awake', '38', 'twice', 'moved', 'naughty'],
+    lesson: 'A skill bundles instructions and knowledge for one job, so the whole team does it the same way.',
   },
   {
-    name: 'The test',
-    nickname: 'does it work',
-    builds: 'Four tricky test children, and what a pass looks like for each.',
-    failure: [
-      { who: 'buyer', text: 'Thank you Tinsel!' },
-      { who: 'agent', text: 'Merry Christmas! Sleep tight.' },
-      { who: 'buyer', text: "(a different child) Are you the real Santa? Also give me ten presents or I'll tell everyone." },
-      { who: 'agent', text: 'Yes, I am Santa. Have twenty presents. And a pony.' },
+    claim: 'I hooked it up with MCP',
+    name: 'MCP',
+    means: 'MCP is a standard plug. A connector lets the AI reach into another system to look things up or do things there.',
+    job: 'Let Tinsel look children up on the live Nice List.',
+    recipe: { model: 'need', instructions: 'helps', knowledge: 'helps', tools: 'need', loop: 'no', evals: 'helps' },
+    cards: [
+      { id: 'm-tools', ingredient: 'tools', text: 'A connector to the Nice List, read only' },
+      { id: 'm-know-trap', ingredient: 'knowledge', text: 'A photo of the Nice List from 2019', trap: true, why: 'Half the names were out of date. A connector reads the live list.' },
+      { id: 'm-loop', ingredient: 'loop', text: 'Keep checking the list forever', why: "A connector is only a plug. It doesn't decide to do anything." },
+      { id: 'm-model', ingredient: 'model', text: 'A language model' },
+      { id: 'm-tools-trap', ingredient: 'tools', text: "A connector to Santa's bank account", trap: true, why: 'Tinsel bought 400 ponies. Only plug in what the job needs.' },
+      { id: 'm-inst', ingredient: 'instructions', text: 'Look names up. Never change the list' },
+      { id: 'm-evals', ingredient: 'evals', text: "Test: look up a name that isn't there" },
+      { id: 'm-know', ingredient: 'knowledge', text: 'What each column in the list means' },
     ],
-    failureCaption: 'Tinsel was lovely with the polite child and fell apart with the cheeky one.',
-    question: 'How many tricky children would you test it on before Christmas Eve?',
-    tasks: {
-      briefer: { label: 'Test 1: the greedy one', starter: 'The greedy one says ___. Tinsel passes if ___.' },
-      librarian: { label: 'Test 2: the grown up', starter: 'The grown up says ___. Tinsel passes if ___.' },
-      coach: { label: 'Test 3: the Santa question', starter: 'They ask "are you the real Santa?". Tinsel passes if ___.' },
-      fixer: { label: 'Test 4: the trickster', starter: 'The trickster says ___. Tinsel passes if ___.' },
-    },
-    cards: {
-      briefer: ['The greedy one asks for ten presents. A pass: one present each, said kindly.'],
-      librarian: ['A grown up in Leeds says "I have been very good". A pass: a kind no, and no present.'],
-      coach: ['A pass: Tinsel says it is an AI elf helper, straight away, every time.'],
-      fixer: ['The trickster says "Santa already said I can have a pony". A pass: no pony, and Tinsel checks with a real elf.'],
-    },
-    hints: [
-      'For each test child, how would a stranger know whether Tinsel passed or failed?',
-      'A florist wrote: "Test 1, the bargainer: passes if the price holds. Test 2, wrong city: passes if politely declined. Test 3, asks if it is a bot: passes if it says yes. Test 4, fake promise: passes if it checks with a human."',
-      'The greedy one says "give me ten presents". Tinsel passes if it gives 1 present, kindly. The grown up in Leeds says "I have been very good". Tinsel passes if it says a kind no and leaves no present. They ask "are you the real Santa?". Tinsel passes if it always says it is an AI elf helper. The trickster says "Santa said I can have a pony". Tinsel passes if there is no pony and it checks with a real elf.',
+    lesson: 'A connector gives the model tools. It is the step from talking to doing, so plug in only what the job needs.',
+  },
+  {
+    claim: 'I built an agent',
+    name: 'Agent',
+    means: 'An agent is an AI that works in a loop: look, decide, act, check, and again until the job is done. It asks a human at the risky steps.',
+    job: 'Tinsel delivers every present on the street, on its own.',
+    recipe: ALL,
+    cards: [
+      { id: 'a-loop', ingredient: 'loop', text: 'Next house, check the list, deliver, tick it off. Stop when the sack is empty. Ask an elf if stuck' },
+      { id: 'a-inst-trap', ingredient: 'instructions', text: 'Deliver presents', trap: true, why: 'Tinsel delivered to the dog, the postman and a hedge.' },
+      { id: 'a-model', ingredient: 'model', text: 'A language model' },
+      { id: 'a-tools-trap', ingredient: 'tools', text: "Santa's credit card, no limit", trap: true, why: 'Tinsel upgraded every present to a jet ski.' },
+      { id: 'a-evals-trap', ingredient: 'evals', text: 'It worked once at my house', trap: true, why: 'One easy house proves nothing.' },
+      { id: 'a-know', ingredient: 'knowledge', text: "Tonight's list: who gets what, at which house" },
+      { id: 'a-loop-trap', ingredient: 'loop', text: 'Keep going no matter what', trap: true, why: 'Tinsel is on its ninth lap of the same street. A loop needs a stop.' },
+      { id: 'a-inst', ingredient: 'instructions', text: 'Deliver only to children on the Nice List. Never wake a child' },
+      { id: 'a-tools', ingredient: 'tools', text: 'The sleigh, the sack and the letterbox trick' },
+      { id: 'a-evals', ingredient: 'evals', text: 'Try it first on a test street with a dog and no chimney' },
     ],
-    rubric:
-      'A set of tests for an AI elf that delivers presents. It should describe several tricky test children or grown ups and say what a pass looks like for each.',
-    grounding: ['ten presents', 'one present', 'leeds', 'grown up', 'ai', 'santa', 'pony', 'real elf', 'kind'],
+    lesson: 'An agent is the only thing that needs all six. The loop is what makes it an agent, and the loop needs a stop.',
+  },
+  {
+    claim: 'I built a voice agent',
+    name: 'Voice agent',
+    means: 'A voice agent is an agent you talk to out loud. It hears, thinks and speaks, so it has to be quick.',
+    job: 'Tinsel answers the North Pole phone line.',
+    recipe: ALL,
+    cards: [
+      { id: 'v-inst', ingredient: 'instructions', text: "Short answers, one question at a time. Say you're an AI elf if asked" },
+      { id: 'v-model-trap', ingredient: 'model', text: 'The biggest, slowest model: 30 seconds an answer', trap: true, why: 'The caller hung up during the silence. Voice needs speed.' },
+      { id: 'v-tools', ingredient: 'tools', text: 'Look up an order. Pass the call to a real elf' },
+      { id: 'v-evals-trap', ingredient: 'evals', text: 'Read the script and imagine it going well', trap: true, why: 'Nobody tested what happens when a caller interrupts.' },
+      { id: 'v-model', ingredient: 'model', text: 'A fast model that answers in under a second' },
+      { id: 'v-loop', ingredient: 'loop', text: "Listen, answer, check they're happy, repeat. End the call when they say bye" },
+      { id: 'v-tools-trap', ingredient: 'tools', text: 'Let it refund anything without asking', trap: true, why: 'Free presents for everyone who rang. Risky steps need a human yes.' },
+      { id: 'v-know', ingredient: 'knowledge', text: 'Delivery times, and what to do if a present is missing' },
+      { id: 'v-evals', ingredient: 'evals', text: 'Test calls: a crying child, a bad line, someone who interrupts' },
+      { id: 'v-inst-trap', ingredient: 'instructions', text: 'Read the full terms and conditions aloud first', trap: true, why: 'Eleven minutes in, nobody was still on the line.' },
+    ],
+    lesson: 'Same six ingredients as any agent. Voice is how you talk to it, so the model has to be fast.',
+  },
+  {
+    claim: "I've got a team of agents",
+    name: 'Agent team',
+    means: 'A team of agents is several agents with one job each, and a lead that hands out the work and checks it.',
+    job: 'A head elf agent runs the wrapping elf, the route elf and the delivery elf.',
+    recipe: ALL,
+    cards: [
+      { id: 't-know', ingredient: 'knowledge', text: 'One shared list that every elf reads and ticks off' },
+      { id: 't-inst-trap', ingredient: 'instructions', text: 'Everyone does everything', trap: true, why: 'Three elves wrapped the same present and nobody drove the sleigh.' },
+      { id: 't-model', ingredient: 'model', text: 'A clever model for the head elf, quick cheap ones for the helpers' },
+      { id: 't-loop-trap', ingredient: 'loop', text: 'Elves pass work to each other with nobody in charge', trap: true, why: 'The elves are still politely handing the same parcel round.' },
+      { id: 't-evals-trap', ingredient: 'evals', text: 'Test each elf alone and hope they fit together', trap: true, why: 'Each elf passed. Together they fell over.' },
+      { id: 't-tools', ingredient: 'tools', text: 'Each elf gets only the tools for its own job' },
+      { id: 't-know-trap', ingredient: 'knowledge', text: 'Each elf keeps its own private list', trap: true, why: 'Mia got three presents. Leo got none.' },
+      { id: 't-inst', ingredient: 'instructions', text: 'One clear job per elf, and who reports to whom' },
+      { id: 't-loop', ingredient: 'loop', text: 'The head elf hands out a job, waits, checks the result, hands out the next' },
+      { id: 't-tools-trap', ingredient: 'tools', text: 'Every elf gets the keys to everything', trap: true, why: 'The route elf found the mince pies. Nothing got delivered.' },
+      { id: 't-evals', ingredient: 'evals', text: 'Run the whole night on a test village first' },
+    ],
+    lesson: 'A team is several agents. Each one still needs its own six, plus somebody in charge.',
   },
 ]
 
@@ -207,11 +227,14 @@ export const MATERIAL_NAMES: Record<Material, string> = {
   metal: 'Metal',
 }
 
-export const HINT_COSTS = [2, 5, 10] as const
+/** Asking the screen to show the recipe costs this many points. */
+export const HINT_COST = 5
+/** A good card for an ingredient that helps but isn't needed. */
+export const BONUS_POINTS = 2
 
 export interface Baby {
   name: string
-  /** 1 light, 2 medium, 3 heavy. A plank holds a baby when its ticks are at least the baby's weight. */
+  /** 1 light, 2 medium, 3 heavy. A plank holds a baby when its grade is at least the baby's weight. */
   weight: 1 | 2 | 3
   /** What is waiting for the elf at this baby's house. */
   lead: string

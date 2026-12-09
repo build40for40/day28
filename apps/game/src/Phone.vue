@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 
-import { MATERIAL_NAMES, MISSION, PLANK_LIMIT, PLANKS } from './game/content'
-import type { Role } from './game/content'
-import { crossing, current, grade, material, penHolder } from './game/engine'
+import { BUILDS, HINT_COST, INGREDIENTS, INGREDIENT_INFO, MATERIAL_NAMES, MISSION } from './game/content'
+import { crossing, current, hand, material, outcome, slots } from './game/engine'
 import { countdown, storage, useRoom } from './room'
 
 const props = defineProps<{ code: string }>()
@@ -14,10 +13,13 @@ storage.set('day28-player', playerId)
 
 const game = computed(() => view.value?.game ?? null)
 const me = computed(() => game.value?.players.find((player) => player.id === playerId) ?? null)
-const plank = computed(() => (game.value ? PLANKS[game.value.plank]! : null))
+const build = computed(() => (game.value ? BUILDS[game.value.build]! : null))
 const state = computed(() => (game.value ? current(game.value) : null))
 const timer = computed(() => (game.value ? countdown(game.value.phaseEndsAt, now.value) : ''))
-const holdsPen = computed(() => !!game.value && penHolder(game.value)?.id === playerId)
+const cards = computed(() => (game.value ? hand(game.value, playerId) : []))
+const room = computed(() => (game.value ? slots(game.value.build) : 0))
+const needed = computed(() => (build.value ? INGREDIENTS.filter((key) => build.value!.recipe[key] === 'need') : []))
+const ran = computed(() => (game.value && state.value ? outcome(game.value.build, state.value.played) : null))
 
 const name = ref(storage.get('day28-name') ?? '')
 async function join() {
@@ -25,35 +27,7 @@ async function join() {
   await send('join', { playerId, name: name.value })
 }
 
-/** What this phone is typing. The server's copy only replaces it when a new round starts. */
-const pieces = ref<Partial<Record<Role, string>>>({})
-const final = ref('')
-watch(
-  () => `${game.value?.plank}:${game.value?.phase}`,
-  () => {
-    if (game.value?.phase === 'solo') pieces.value = { ...current(game.value).pieces }
-    if (game.value?.phase === 'collab') final.value = current(game.value).final
-  },
-)
-
-const timers = new Map<string, ReturnType<typeof setTimeout>>()
-/** Waits for a pause in the typing before sending, so the main screen keeps up without a request per key. */
-function later(key: string, run: () => void) {
-  clearTimeout(timers.get(key))
-  timers.set(key, setTimeout(run, 400))
-}
-function typePiece(role: Role, text: string) {
-  pieces.value[role] = text
-  later(role, () => send('piece', { playerId, role, text }))
-}
-function typeFinal(text: string) {
-  final.value = text
-  later('final', () => send('final', { playerId, text }))
-}
-function lock() {
-  clearTimeout(timers.get('final'))
-  void send('final', { playerId, text: final.value, lock: true })
-}
+const play = (cardId: string) => send('play', { playerId, cardId })
 
 const result = computed(() => (game.value ? crossing(game.value) : null))
 </script>
@@ -78,7 +52,7 @@ const result = computed(() => (game.value ? crossing(game.value) : null))
       <button class="go" type="submit">Join the team</button>
     </form>
 
-    <template v-if="game && me && plank && state">
+    <template v-if="game && me && build && state">
       <section v-if="game.phase === 'lobby'" class="panel stack">
         <h1>You're in, {{ me.name }}.</h1>
         <p>Look up at the main screen. The game starts when everyone has joined.</p>
@@ -90,93 +64,64 @@ const result = computed(() => (game.value ? crossing(game.value) : null))
           <p class="small">{{ MISSION }}</p>
         </section>
 
-        <section v-if="game.phase === 'mission' || game.phase === 'practice'" class="panel stack">
+        <section v-if="game.phase === 'mission'" class="panel stack">
           <h2>Look up.</h2>
-          <p>
-            {{
-              game.phase === 'mission'
-                ? 'The main screen has the mission and how a round works.'
-                : 'Practice round: a lazy answer and a good one. Nothing to type yet.'
-            }}
-          </p>
+          <p>The main screen has the mission, the six ingredients and how a round works. Nothing to type, ever.</p>
         </section>
 
-        <section v-else-if="game.phase === 'watch'" class="panel stack">
-          <h2>Look up.</h2>
-          <p>Our agent is messing up a chat on the main screen. Plank {{ game.plank + 1 }}: {{ plank.name }}.</p>
-          <p class="quote">{{ plank.question }}</p>
+        <section v-else-if="game.phase === 'learn'" class="panel stack">
+          <h3>Round {{ game.build + 1 }} of {{ BUILDS.length }}</h3>
+          <h2 class="quote">{{ build.claim }}</h2>
+          <p>{{ build.means }}</p>
+          <p class="muted">Look up and talk. Your cards are coming.</p>
         </section>
 
-        <template v-else-if="game.phase === 'solo' || game.phase === 'collab'">
-          <section v-for="role in me.roles" :key="role" class="panel stack">
-            <h3>Your secret clues{{ me.roles.length > 1 ? `, set ${me.roles.indexOf(role) + 1}` : '' }}</h3>
-            <ul class="cards">
-              <li v-for="card in plank.cards[role]" :key="card">{{ card }}</li>
-            </ul>
-            <template v-if="game.phase === 'solo'">
-              <label class="stack" :for="`piece-${role}`">
-                <strong>Your bit: {{ plank.tasks[role].label }}</strong>
-                <span>Finish this sentence. The answer is in your clues.</span>
-                <span class="quote starter">{{ plank.tasks[role].starter }}</span>
-                <textarea
-                  :id="`piece-${role}`"
-                  :value="pieces[role] ?? ''"
-                  :maxlength="PLANK_LIMIT"
-                  :placeholder="plank.tasks[role].starter"
-                  @input="typePiece(role, ($event.target as HTMLTextAreaElement).value)"
-                ></textarea>
-              </label>
-              <p class="muted small">A strong answer has a name or a number in it, and a rule you could check.</p>
-            </template>
+        <template v-else-if="game.phase === 'build'">
+          <section class="panel stack">
+            <h3>Round {{ game.build + 1 }}: "{{ build.claim }}"</h3>
+            <p><strong>Tonight's job:</strong> {{ build.job }}</p>
+            <p class="small muted">{{ state.played.length }} of {{ room }} slots on the plank are full.</p>
+            <p v-if="state.hint" class="small">
+              <strong>The recipe:</strong>
+              <span v-for="key in needed" :key="key" :class="['tag', key]">{{ INGREDIENT_INFO[key].name }}</span>
+            </p>
           </section>
-
-          <section v-if="game.phase === 'collab'" class="panel stack">
-            <template v-if="holdsPen">
-              <label class="stack" for="final-plank">
-                <strong>You hold the pen. Make it one plank.</strong>
-                <span class="small">Everyone's sentences are in the box under their labels. Fix them together, out loud.</span>
-                <textarea
-                  id="final-plank"
-                  class="tall"
-                  :value="final"
-                  @input="typeFinal(($event.target as HTMLTextAreaElement).value)"
-                ></textarea>
-              </label>
-              <p :class="['small', final.length > PLANK_LIMIT ? 'error' : 'muted']">
-                {{ final.length }} of {{ PLANK_LIMIT }} characters{{
-                  final.length > PLANK_LIMIT ? '. Too long for the plank, so cut some.' : ''
-                }}
-              </p>
-              <button class="go" :disabled="!final.trim() || final.length > PLANK_LIMIT" @click="lock">
-                Lock it in and call the judge
-              </button>
-            </template>
-            <template v-else>
-              <h2>{{ penHolder(game)?.name ?? 'Somebody' }} holds the pen.</h2>
-              <p>Tell them what's in your clues. They can't see them, and the judge will check.</p>
-            </template>
+          <section class="stack">
+            <h3>Your secret cards. Tap to play, tap again to take back</h3>
+            <button
+              v-for="card in cards"
+              :key="card.id"
+              :class="['card', { on: state.played.includes(card.id) }]"
+              :aria-pressed="state.played.includes(card.id)"
+              @click="play(card.id)"
+            >
+              <span :class="['tag', card.ingredient]">{{ INGREDIENT_INFO[card.ingredient].name }}</span>
+              <strong>{{ card.text }}</strong>
+              <span class="small">{{ state.played.includes(card.id) ? 'On the plank. Tap to take back' : 'In your hand' }}</span>
+            </button>
+            <p v-if="!cards.length" class="muted">No cards for you this round. Help the others decide.</p>
+            <p class="muted small">
+              Some cards are traps, and some ingredients this thing can't use at all. Say yours out loud before you play it.
+            </p>
           </section>
         </template>
 
-        <section v-else-if="game.phase === 'judging'" class="panel stack">
-          <h2>The judge is counting ticks.</h2>
-          <p>Look up.</p>
-        </section>
-
-        <section v-else-if="game.phase === 'result' && state.verdict" class="panel stack">
+        <section v-else-if="game.phase === 'result' && ran" class="panel stack">
           <h2>
-            {{ MATERIAL_NAMES[material(state)] }}.
-            <span :class="['chip', material(state)]">{{ grade(state) }} of 3</span>
+            {{ MATERIAL_NAMES[material(game, game.build)] }}.
+            <span :class="['chip', material(game, game.build)]">{{ ran.grade }} of 3</span>
           </h2>
-          <p>The reasons are on the main screen.</p>
+          <p><strong>{{ build.name }}:</strong> {{ build.lesson }}</p>
+          <p class="muted">What each card did is on the main screen.</p>
         </section>
 
         <section v-else-if="result" class="panel stack">
-          <h2>{{ game.phase === 'crossing' ? 'The babies are crossing.' : 'That\'s the game.' }}</h2>
+          <h2>{{ game.phase === 'crossing' ? 'The babies are crossing.' : "That's the game." }}</h2>
           <p v-if="game.phase === 'card'">
-            {{ result.saved }} of 10 across, {{ result.score }} points. Your Agent Card is on the main screen.
+            {{ result.saved }} of 10 across, {{ result.score }} points. The finished matrix is on the main screen.
           </p>
           <p v-else>Look up.</p>
+          <p v-if="game.phase === 'card'" class="muted small">Costs to see a recipe: {{ HINT_COST }} points each.</p>
         </section>
       </template>
     </template>
@@ -198,19 +143,31 @@ const result = computed(() => (game.value ? crossing(game.value) : null))
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
-.cards {
-  margin: 0;
-  padding-left: 1.1rem;
-  color: var(--text);
+.card {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  text-align: left;
+  width: 100%;
+  padding: 14px;
+  background: var(--panel);
+  border: 2px solid var(--edge);
+  border-radius: 12px;
+  font-weight: 400;
+  color: var(--sub);
 }
-.cards li + li {
-  margin-top: 6px;
+.card strong {
+  font-size: 1.05rem;
 }
-.starter {
-  color: var(--text);
+.card.on {
+  border-color: var(--action);
+  background: var(--tile);
+}
+.card.on .small {
+  color: var(--action);
   font-weight: 700;
 }
-.tall {
-  min-height: 14rem;
+.tag + .tag {
+  margin-left: 6px;
 }
 </style>

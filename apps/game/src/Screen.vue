@@ -2,22 +2,20 @@
 import { computed } from 'vue'
 
 import Bridge from './Bridge.vue'
+import Matrix from './Matrix.vue'
 import {
   BABIES,
   BRIEFING,
-  HINT_COSTS,
+  BUILDS,
+  HINT_COST,
   HOW_A_ROUND_WORKS,
+  INGREDIENTS,
+  INGREDIENT_INFO,
   MATERIAL_NAMES,
   MISSION,
-  PLANK_LIMIT,
-  PLANKS,
-  PRACTICE,
-  ROLES,
-  TICK_NAMES,
   WIN_AT,
 } from './game/content'
-import { crossing, current, grade, material, penHolder, ticks } from './game/engine'
-import type { Role } from './game/content'
+import { crossing, current, material, outcome, owner, slots } from './game/engine'
 import { countdown, storage, useRoom } from './room'
 
 const props = defineProps<{ code: string }>()
@@ -25,15 +23,30 @@ const { view, error, now, send } = useRoom(props.code)
 const hostKey = storage.get(`day28-host-${props.code}`)
 
 const game = computed(() => view.value?.game ?? null)
-const plank = computed(() => (game.value ? PLANKS[game.value.plank]! : null))
+const build = computed(() => (game.value ? BUILDS[game.value.build]! : null))
 const state = computed(() => (game.value ? current(game.value) : null))
 const timer = computed(() => (game.value ? countdown(game.value.phaseEndsAt, now.value) : ''))
 const joinAt = `${location.host}${import.meta.env.BASE_URL}`.replace(/\/$/, '')
 
-/** The name of whoever holds that set of clues. */
-const holder = (role: Role) => game.value?.players.find((player) => player.roles.includes(role))?.name ?? 'Somebody'
-
 const host = (action: 'start' | 'next' | 'hint') => send('host', { hostKey, do: action })
+
+/** The cards on the plank, with who played each one. */
+const onPlank = computed(() => {
+  if (!game.value || !build.value || !state.value) return []
+  return state.value.played.map((id) => {
+    const card = build.value!.cards.find((candidate) => candidate.id === id)!
+    return { ...card, by: owner(game.value!, game.value!.build, id)?.name ?? 'Somebody' }
+  })
+})
+const room = computed(() => (game.value ? slots(game.value.build) : 0))
+const ran = computed(() => (game.value && state.value ? outcome(game.value.build, state.value.played) : null))
+/** How many columns of the matrix the team has earned so far. */
+const columns = computed(() => {
+  if (!game.value) return 0
+  if (game.value.phase === 'crossing' || game.value.phase === 'card') return BUILDS.length
+  return game.value.build + (game.value.phase === 'result' ? 1 : 0)
+})
+const needed = computed(() => (build.value ? INGREDIENTS.filter((key) => build.value!.recipe[key] === 'need') : []))
 
 const result = computed(() => (game.value ? crossing(game.value) : null))
 /** How many babies have had their go, one every second and a half. */
@@ -47,26 +60,20 @@ const savedSoFar = computed(() => result.value?.across.slice(0, revealed.value).
 const nextLabel = computed(() => {
   switch (game.value?.phase) {
     case 'mission':
-      return 'Show us a practice round'
-    case 'practice':
-      return 'We get it. Start plank 1'
-    case 'watch':
-      return 'Start the solo'
-    case 'solo':
-      return 'Start the collab'
-    case 'collab':
-      return 'Send it to the judge'
+      return 'We get it. Start round 1'
+    case 'learn':
+      return 'Deal the cards'
+    case 'build':
+      return 'Run it'
     case 'result':
-      return game.value.plank < PLANKS.length - 1 ? 'Next plank' : 'Send the babies across'
+      return game.value.build < BUILDS.length - 1 ? 'Next round' : 'Send the babies across'
     case 'crossing':
-      return 'Show the Agent Card'
+      return 'Show what we learned'
     default:
       return ''
   }
 })
-const canHint = computed(
-  () => !!state.value && ['solo', 'collab'].includes(game.value!.phase) && state.value.hints < HINT_COSTS.length,
-)
+const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗' } as const
 </script>
 
 <template>
@@ -82,7 +89,7 @@ const canHint = computed(
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-if="!game && !error" class="muted">Opening the room.</p>
 
-    <template v-if="game && plank && state">
+    <template v-if="game && build && state">
       <Bridge :game="game" :saved="game.phase === 'crossing' || game.phase === 'card' ? savedSoFar : null" />
 
       <section v-if="game.phase === 'lobby'" class="panel stack">
@@ -93,7 +100,7 @@ const canHint = computed(
         <div class="row">
           <span v-for="player in game.players" :key="player.id" class="chip">{{ player.name }}</span>
         </div>
-        <p class="muted small">Fewer than four? The secret clues get shared out, so even one brave soul can play.</p>
+        <p class="muted small">Fewer than four? The cards get shared out, so even one brave soul can play.</p>
       </section>
 
       <section v-else-if="game.phase === 'mission'" class="panel stack">
@@ -102,103 +109,73 @@ const canHint = computed(
           <h2>{{ item.title }}</h2>
           <p class="big">{{ item.text }}</p>
         </div>
+        <h3>The six ingredients. Everything in AI is made of these</h3>
+        <ul class="legend">
+          <li v-for="key in INGREDIENTS" :key="key">
+            <span :class="['tag', key]">{{ INGREDIENT_INFO[key].name }}</span>
+            <span>{{ INGREDIENT_INFO[key].plain }}</span>
+          </li>
+        </ul>
         <h3>How a round works</h3>
         <ol class="steps">
           <li v-for="step in HOW_A_ROUND_WORKS" :key="step">{{ step }}</li>
         </ol>
       </section>
 
-      <section v-else-if="game.phase === 'practice'" class="panel stack">
-        <h3>Practice round. Nothing to type</h3>
-        <h2>{{ PRACTICE.task }}</h2>
-        <div class="examples">
-          <article v-for="example in [PRACTICE.bad, PRACTICE.good]" :key="example.text" class="stack">
-            <pre class="plank-text draft">{{ example.text }}</pre>
-            <p>
-              <strong>{{ MATERIAL_NAMES[example.material] }}.</strong>
-              <span :class="['chip', example.material]">
-                {{ example.ticks.filter((tick) => tick.pass).length }} of 3
-              </span>
-            </p>
-            <ul class="ticks">
-              <li v-for="tick in example.ticks" :key="tick.key">
-                <span :class="tick.pass ? 'done' : 'error'">{{ tick.pass ? '✓' : '✗' }}</span>
-                <strong>{{ TICK_NAMES[tick.key] }}</strong>
-                <span>{{ tick.reason }}</span>
-              </li>
-            </ul>
-          </article>
-        </div>
-        <p class="muted">Three ticks is a metal plank, two is wood, one is straw, none is a hole. Heavy babies need metal.</p>
+      <section v-else-if="game.phase === 'learn'" class="panel stack">
+        <h3>Round {{ game.build + 1 }} of {{ BUILDS.length }}. Somebody at work says</h3>
+        <h1 class="quote">{{ build.claim }}</h1>
+        <p class="big">{{ build.means }}</p>
+        <p><strong>Tonight's job:</strong> {{ build.job }}</p>
+        <p class="muted">Which of the six ingredients does that really need? Talk about it. The cards come next.</p>
+        <ul class="legend compact">
+          <li v-for="key in INGREDIENTS" :key="key">
+            <span :class="['tag', key]">{{ INGREDIENT_INFO[key].name }}</span>
+            <span>{{ INGREDIENT_INFO[key].plain }}</span>
+          </li>
+        </ul>
       </section>
 
-      <section v-else-if="game.phase === 'watch'" class="panel stack">
-        <h3>Plank {{ game.plank + 1 }}: {{ plank.name }}. Watch it fail</h3>
-        <div class="chat stack">
-          <p v-for="(line, index) in plank.failure" :key="index" :class="['bubble', line.who]">
-            <span class="who">{{ line.who === 'agent' ? 'Tinsel, our AI elf' : 'At the house' }}</span>
-            {{ line.text }}
-          </p>
-        </div>
-        <p><strong>{{ plank.failureCaption }}</strong> The baby is fine. It bounced.</p>
-        <h2 class="quote">{{ plank.question }}</h2>
-        <p class="muted">Nobody types yet. Talk about it.</p>
-      </section>
-
-      <section v-else-if="game.phase === 'solo'" class="panel stack">
-        <h3>Plank {{ game.plank + 1 }}: {{ plank.name }}. Solo</h3>
-        <h2>{{ plank.builds }}</h2>
+      <section v-else-if="game.phase === 'build'" class="panel stack">
+        <h3>Round {{ game.build + 1 }} of {{ BUILDS.length }}. Build it</h3>
+        <h1 class="quote">{{ build.claim }}</h1>
+        <p><strong>Tonight's job:</strong> {{ build.job }}</p>
         <p class="muted">
-          Everyone finishes one sentence on their phone. The answer is in your secret clues, which are for your eyes only.
+          Tap cards on your phone to put them on the plank. Tap again to take them back. Watch for traps, and for ingredients
+          this thing can't use.
         </p>
-        <ul class="pieces">
-          <li v-for="role in ROLES" :key="role">
-            <strong>{{ plank.tasks[role].label }}</strong>
-            <span>{{ plank.tasks[role].starter }}</span>
-            <span :class="state.pieces[role]?.trim() ? 'done' : 'muted'">
-              {{ holder(role) }} {{ state.pieces[role]?.trim() ? 'has written' : 'is thinking' }}
+        <h3>On the plank ({{ onPlank.length }} of {{ room }} slots)</h3>
+        <ul class="played">
+          <li v-for="card in onPlank" :key="card.id">
+            <span :class="['tag', card.ingredient]">{{ INGREDIENT_INFO[card.ingredient].name }}</span>
+            <strong>{{ card.text }}</strong>
+            <span class="muted small">{{ card.by }}</span>
+          </li>
+          <li v-for="n in Math.max(0, room - onPlank.length)" :key="`empty-${n}`" class="empty">An empty slot</li>
+        </ul>
+        <p v-if="state.hint" class="hint">
+          <strong>The recipe (cost {{ HINT_COST }} points):</strong> this needs
+          <span v-for="key in needed" :key="key" :class="['tag', key]">{{ INGREDIENT_INFO[key].name }}</span>
+        </p>
+      </section>
+
+      <section v-else-if="game.phase === 'result' && ran" class="panel stack">
+        <h3>Round {{ game.build + 1 }} of {{ BUILDS.length }}. Tinsel ran it</h3>
+        <h1>
+          {{ MATERIAL_NAMES[material(game, game.build)] }}.
+          <span :class="['chip', material(game, game.build)]">{{ ran.grade }} of 3</span>
+        </h1>
+        <ul class="ticks">
+          <li v-for="(line, index) in ran.lines" :key="index">
+            <span :class="line.kind === 'good' || line.kind === 'bonus' ? 'done' : 'error'">{{ MARK[line.kind] }}</span>
+            <span :class="['tag', line.ingredient]">{{ INGREDIENT_INFO[line.ingredient].name }}</span>
+            <span>
+              <strong v-if="line.card">{{ line.card }}. </strong>{{ line.text }}
             </span>
           </li>
         </ul>
-      </section>
-
-      <section v-else-if="game.phase === 'collab'" class="panel stack">
-        <h3>Plank {{ game.plank + 1 }}: {{ plank.name }}. Collab</h3>
-        <p>
-          <strong>{{ penHolder(game)?.name ?? 'Somebody' }} holds the pen.</strong>
-          Everyone's sentences are in, under their labels. Fix them together. The plank fits {{ PLANK_LIMIT }} characters.
-        </p>
-        <pre class="plank-text draft">{{ state.final || 'Nothing on the plank yet.' }}</pre>
-        <p :class="['small', state.final.length > PLANK_LIMIT ? 'error' : 'muted']">
-          {{ state.final.length }} of {{ PLANK_LIMIT }} characters
-        </p>
-      </section>
-
-      <section v-else-if="game.phase === 'judging'" class="panel stack">
-        <h3>Plank {{ game.plank + 1 }}: {{ plank.name }}. The test</h3>
-        <h1>The judge is counting ticks.</h1>
-        <p class="muted">Clear, uses your clues, checkable. Hold on to something.</p>
-      </section>
-
-      <section v-else-if="game.phase === 'result' && state.verdict" class="panel stack">
-        <h3>Plank {{ game.plank + 1 }}: {{ plank.name }}. The verdict</h3>
-        <h1>
-          {{ MATERIAL_NAMES[material(state)] }}.
-          <span :class="['chip', material(state)]">{{ grade(state) }} of 3</span>
-        </h1>
-        <ul class="ticks">
-          <li v-for="key in ['specific', 'grounded', 'checkable'] as const" :key="key">
-            <span :class="state.verdict[key].pass ? 'done' : 'error'">{{ state.verdict[key].pass ? '✓' : '✗' }}</span>
-            <strong>{{ TICK_NAMES[key] }}</strong>
-            <span>{{ state.verdict[key].reason }}</span>
-          </li>
-        </ul>
-        <p v-if="ticks(state.verdict) > grade(state)" class="muted small">
-          You took the answer as a hint, so this plank can be wood at best.
-        </p>
-        <p v-if="state.verdict.by === 'rules'" class="muted small">
-          Judged by the rule book, because the AI judge was out.
-        </p>
+        <p v-if="!state.played.length" class="muted">Nothing was on the plank, so nothing got built.</p>
+        <p class="lesson"><strong>{{ build.name }}:</strong> {{ build.lesson }}</p>
       </section>
 
       <section v-else-if="(game.phase === 'crossing' || game.phase === 'card') && result" class="panel stack">
@@ -217,40 +194,39 @@ const canHint = computed(
         <template v-if="revealed >= BABIES.length">
           <h1>{{ result.won ? 'You did it.' : 'Not this time.' }} {{ result.saved }} of {{ BABIES.length }} across.</h1>
           <p>
-            <strong>{{ result.score }} points:</strong> {{ result.saved }} babies at 10 each, minus {{ result.hintCost }} for
-            hints. You needed {{ WIN_AT }} across to win.
+            <strong>{{ result.score }} points:</strong> {{ result.saved }} babies at 10 each, plus {{ result.bonus }} for nice
+            touches, minus {{ result.hintCost }} for hints. You needed {{ WIN_AT }} across to win.
           </p>
           <p v-if="result.saved < BABIES.length">
-            The weakest plank was <strong>{{ result.weakestPlank + 1 }}, {{ PLANKS[result.weakestPlank]!.name }}</strong>. A
+            The weakest plank was <strong>{{ result.weakestPlank + 1 }}, {{ BUILDS[result.weakestPlank]!.name }}</strong>. A
             bridge is only as strong as that one.
           </p>
         </template>
-        <div v-if="game.phase === 'card'" class="stack card">
-          <h3>Your Agent Card</h3>
-          <p class="muted">Swap the presents for your own work and this is how you brief any AI agent: who it is, what it knows and how you test it.</p>
-          <article v-for="(item, index) in PLANKS" :key="item.name" class="stack">
-            <h2>
-              {{ index + 1 }} {{ item.name }}
-              <span :class="['chip', material(game.planks[index]!)]">{{ material(game.planks[index]!) }}</span>
-            </h2>
-            <pre class="plank-text">{{ game.planks[index]!.final || 'Nothing was written.' }}</pre>
-          </article>
+        <div v-if="game.phase === 'card'" class="stack">
+          <h3>What you take back to your desk</h3>
+          <p class="muted">Next time somebody says one of these at work, this is what they mean.</p>
+          <ul class="lessons">
+            <li v-for="(item, index) in BUILDS" :key="item.name">
+              <span :class="['chip', material(game, index)]">{{ material(game, index) }}</span>
+              <span><strong>"{{ item.claim }}"</strong> {{ item.lesson }}</span>
+            </li>
+          </ul>
         </div>
       </section>
 
-      <ul v-if="state.hints && ['solo', 'collab'].includes(game.phase)" class="hints stack">
-        <li v-for="n in state.hints" :key="n" class="panel">
-          <h3>Hint {{ n }} (cost {{ HINT_COSTS[n - 1] }} points)</h3>
-          <p>{{ plank.hints[n - 1] }}</p>
-        </li>
-      </ul>
+      <section v-if="columns > 0 && game.phase !== 'build' && game.phase !== 'learn'" class="panel stack">
+        <h3>The recipe matrix{{ columns < BUILDS.length ? `, ${columns} of ${BUILDS.length} so far` : '' }}</h3>
+        <Matrix :columns="columns" />
+      </section>
 
       <footer v-if="hostKey" class="row controls">
         <button v-if="game.phase === 'lobby'" class="go" :disabled="!game.players.length" @click="host('start')">
           Start the game
         </button>
         <button v-if="nextLabel" class="go" @click="host('next')">{{ nextLabel }}</button>
-        <button v-if="canHint" @click="host('hint')">Buy a hint (costs {{ HINT_COSTS[state.hints] }} points)</button>
+        <button v-if="game.phase === 'build' && !state.hint" @click="host('hint')">
+          Show the recipe (costs {{ HINT_COST }} points)
+        </button>
       </footer>
       <p v-else class="muted small">This screen is watching. The screen that started the game has the buttons.</p>
     </template>
@@ -277,46 +253,53 @@ const canHint = computed(
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
-.chat {
-  gap: 8px;
-}
-.bubble {
-  max-width: 46ch;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--tile);
-  color: var(--text);
-}
-.bubble.buyer {
-  align-self: flex-end;
-  border: 1px solid var(--edge);
-  background: transparent;
-}
-.who {
-  display: block;
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.pieces,
+.legend,
+.played,
 .ticks,
 .babies,
-.hints {
+.lessons {
   list-style: none;
   padding: 0;
   margin: 0;
 }
-.pieces li,
+.legend li,
+.played li,
 .ticks li,
-.babies li {
+.babies li,
+.lessons li {
   display: grid;
   gap: 4px 12px;
   padding: 8px 0;
   border-top: 1px solid var(--line);
+  align-items: baseline;
 }
-.pieces li {
-  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto;
+.legend li {
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+}
+.legend.compact li {
+  padding: 4px 0;
+  border-top: 0;
+  font-size: 0.9rem;
+}
+.played li {
+  grid-template-columns: 8.5rem minmax(0, 1fr) auto;
+}
+.played li.empty {
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--muted);
+  border: 1px dashed var(--edge);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-top: 6px;
+}
+.ticks li {
+  grid-template-columns: 1.5rem 8.5rem minmax(0, 1fr);
+}
+.babies li {
+  grid-template-columns: 1.5rem minmax(0, 11rem) minmax(0, 1fr);
+}
+.lessons li {
+  grid-template-columns: 4.5rem minmax(0, 1fr);
 }
 .big {
   font-size: 1.15rem;
@@ -330,15 +313,6 @@ const canHint = computed(
 .steps li + li {
   margin-top: 6px;
 }
-.examples {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-  gap: 20px;
-}
-.ticks li,
-.babies li {
-  grid-template-columns: 1.5rem minmax(0, 11rem) minmax(0, 1fr);
-}
 .babies li.waiting {
   opacity: 0.45;
 }
@@ -346,15 +320,14 @@ const canHint = computed(
   color: var(--good);
   font-weight: 700;
 }
-.draft {
-  background: var(--tile);
-  border-radius: 8px;
-  padding: 12px;
-  min-height: 6rem;
+.hint .tag {
+  margin-left: 6px;
 }
-.card article {
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
+.lesson {
+  border-left: 3px solid var(--bracket);
+  padding-left: 12px;
+  font-size: 1.05rem;
+  color: var(--text);
 }
 .controls {
   position: sticky;
@@ -364,11 +337,17 @@ const canHint = computed(
   border-top: 1px solid var(--line);
 }
 @media (max-width: 560px) {
-  .pieces li {
+  .legend li,
+  .played li,
+  .lessons li {
     grid-template-columns: minmax(0, 1fr);
   }
-  .pieces li,
-  .ticks li,
+  .ticks li {
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+  }
+  .ticks li > :last-child {
+    grid-column: 2;
+  }
   .babies li {
     grid-template-columns: 1.5rem minmax(0, 1fr);
   }

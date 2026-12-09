@@ -56,9 +56,9 @@ function join() {
       <ol class="steps">
         <li>Put the game on the big screen everyone can see. It shows four letters.</li>
         <li>Everyone joins on their own phone with those four letters.</li>
-        <li>Each round, write your bit on your phone using the secret clues only you can see.</li>
-        <li>Join your bits into one answer together. The judge turns it into a plank.</li>
-        <li>After three planks the babies cross. A lazy plank is made of straw, and babies are heavy.</li>
+        <li>Each round the screen shows something people say at work, like "I built an agent".</li>
+        <li>Your phone holds secret ingredient cards. Talk, then tap the right ones onto the plank. Nobody types.</li>
+        <li>After six planks the babies cross. A lazy plank is made of straw, and babies are heavy.</li>
       </ol>
       <p class="muted small">Up to four players, about 20 minutes. No babies are harmed.</p>
     </section>

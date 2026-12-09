@@ -1,187 +1,169 @@
 import { describe, expect, it } from 'vitest'
 
-import { BABIES, PLANK_LIMIT, PLANKS } from './content'
-import {
-  RuleError,
-  applyVerdict,
-  createGame,
-  crossing,
-  current,
-  grade,
-  join,
-  material,
-  next,
-  penHolder,
-  setFinal,
-  setPiece,
-  start,
-  takeHint,
-  tick,
-} from './engine'
-import type { Game, Verdict } from './engine'
+import { BUILDS, HINT_COST, INGREDIENTS } from './content'
+import { PHASE_SECONDS, RuleError, createGame, crossing, hand, join, next, outcome, owner, play, slots, start, takeHint, tick } from './engine'
+import type { Game } from './engine'
 
-const verdict = (passes: number): Verdict => {
-  const mark = (index: number) => ({ pass: index < passes, reason: 'because' })
-  return { specific: mark(0), grounded: mark(1), checkable: mark(2), by: 'rules' }
-}
-
-function started(players: number): Game {
+function gameWith(players: number): Game {
   const game = createGame('ABCD', 0)
-  for (let index = 0; index < players; index++) join(game, `p${index}`, `Player ${index}`)
+  for (let n = 0; n < players; n++) join(game, `p${n}`, `Player ${n}`)
   start(game, 0)
-  next(game, 0) // practice
-  next(game, 0) // watch
   return game
 }
 
-/** Plays one plank from the watch to the result, with the given number of ticks. */
-function playPlank(game: Game, passes: number) {
-  next(game, 0) // solo
-  setPiece(game, penHolder(game)!.id, penHolder(game)!.roles[0]!, 'Our plank.')
-  next(game, 0) // collab
-  expect(next(game, 0)).toBe(true) // judging
-  applyVerdict(game, verdict(passes), 0)
+/** A game that has heard the mission and is looking at the first concept. */
+function ready(players: number): Game {
+  const game = gameWith(players)
+  next(game, 0)
+  return game
 }
 
-describe('joining and roles', () => {
-  it('gives four players one role each', () => {
-    const game = started(4)
-    expect(game.players.map((player) => player.roles)).toEqual([['briefer'], ['librarian'], ['coach'], ['fixer']])
+/** The best card for every ingredient the recipe needs or is helped by. */
+function best(build: number): string[] {
+  const { recipe, cards } = BUILDS[build]!
+  return INGREDIENTS.filter((key) => recipe[key] !== 'no').map(
+    (key) => cards.find((card) => card.ingredient === key && !card.trap)!.id,
+  )
+}
+
+/** Plays a round from the concept card to the result with the given cards. */
+function playRound(game: Game, cards: string[]) {
+  next(game, 0)
+  for (const id of cards) play(game, owner(game, game.build, id)!.id, id)
+  next(game, 0)
+}
+
+describe('the content', () => {
+  it('gives every build a good card for each ingredient it needs or is helped by', () => {
+    BUILDS.forEach((build, index) => {
+      expect(best(index)).toHaveLength(slots(index))
+      expect(new Set(build.cards.map((card) => card.id)).size).toBe(build.cards.length)
+    })
   })
 
-  it('shares the roles out when there are fewer than four', () => {
-    expect(started(2).players.map((player) => player.roles)).toEqual([
-      ['briefer', 'coach'],
-      ['librarian', 'fixer'],
-    ])
-    expect(started(1).players[0]!.roles).toHaveLength(4)
-  })
-
-  it('turns away a fifth player and anyone late', () => {
-    const lobby = createGame('ABCD', 0)
-    for (let index = 0; index < 4; index++) join(lobby, `p${index}`, 'Sam')
-    expect(() => join(lobby, 'p4', 'Late')).toThrow(RuleError)
-    expect(() => join(started(1), 'new', 'Late')).toThrow(RuleError)
-  })
-
-  it('lets a player who refreshes back in', () => {
-    const game = started(2)
-    expect(() => join(game, 'p0', 'Player 0')).not.toThrow()
-    expect(game.players).toHaveLength(2)
-  })
-})
-
-describe('a plank', () => {
-  it('waits for the host through the mission and the practice round', () => {
-    const game = createGame('ABCD', 0)
-    join(game, 'p0', 'Sam')
-    start(game, 0)
-    expect(game.phase).toBe('mission')
-    expect(tick(game, 999_000)).toBe(false)
-    expect(game.phase).toBe('mission')
-    next(game, 0)
-    expect(game.phase).toBe('practice')
-  })
-
-  it('runs watch, solo and collab on the clock and then waits for the judge', () => {
-    const game = started(4)
-    expect(game.phase).toBe('watch')
-    tick(game, 45_000)
-    expect(game.phase).toBe('solo')
-    tick(game, 165_000)
-    expect(game.phase).toBe('collab')
-    expect(tick(game, 345_000)).toBe(true)
-    expect(game.phase).toBe('judging')
-    expect(tick(game, 999_000)).toBe(false)
-    expect(game.phase).toBe('judging')
-  })
-
-  it('only lets players write from their own clues, and only the pen holder edit the plank', () => {
-    const game = started(4)
-    next(game, 0)
-    expect(() => setPiece(game, 'p1', 'briefer', 'Not mine')).toThrow(RuleError)
-    setPiece(game, 'p0', 'briefer', 'Friendly neighbour.')
-    setPiece(game, 'p1', 'librarian', 'Children on the Nice List.')
-    next(game, 0)
-    expect(current(game).final).toBe('WHO IT IS: Friendly neighbour.\nWHO GETS A PRESENT: Children on the Nice List.')
-    expect(penHolder(game)!.id).toBe('p0')
-    expect(() => setFinal(game, 'p1', 'Mine now')).toThrow(RuleError)
-  })
-
-  it('cuts an overlong plank to the limit when the clock runs out', () => {
-    const game = started(1)
-    next(game, 0)
-    next(game, 0)
-    setFinal(game, 'p0', 'x'.repeat(PLANK_LIMIT + 50))
-    next(game, 0)
-    expect(current(game).final).toHaveLength(PLANK_LIMIT)
-  })
-})
-
-describe('scoring', () => {
-  it('turns ticks into materials', () => {
-    const game = started(1)
-    playPlank(game, 2)
-    expect(material(game.planks[0]!)).toBe('wood')
-  })
-
-  it('caps a plank at wood after the third hint', () => {
-    const game = started(1)
-    next(game, 0)
-    takeHint(game)
-    takeHint(game)
-    takeHint(game)
-    expect(() => takeHint(game)).toThrow(RuleError)
-    setPiece(game, 'p0', 'briefer', 'Our plank.')
-    next(game, 0)
-    next(game, 0)
-    applyVerdict(game, verdict(3), 0)
-    expect(grade(game.planks[0]!)).toBe(2)
-  })
-
-  it('lets the weakest plank decide the crossing', () => {
-    const game = started(1)
-    for (const passes of [3, 2, 3]) {
-      playPlank(game, passes)
-      next(game, 0)
+  it('explains every card that can go wrong', () => {
+    for (const build of BUILDS) {
+      for (const card of build.cards) {
+        if (card.trap || build.recipe[card.ingredient] === 'no') expect(card.why, card.id).toBeTruthy()
+      }
     }
+  })
+})
+
+describe('joining and starting', () => {
+  it('takes up to four players and no more', () => {
+    const game = createGame('ABCD', 0)
+    for (let n = 0; n < 4; n++) join(game, `p${n}`, `Player ${n}`)
+    expect(() => join(game, 'p4', 'Late')).toThrow(RuleError)
+  })
+
+  it('opens with the mission, then the first concept', () => {
+    const game = gameWith(2)
+    expect(game.phase).toBe('mission')
+    next(game, 0)
+    expect(game.phase).toBe('learn')
+    expect(game.phaseEndsAt).toBe(PHASE_SECONDS.learn! * 1000)
+  })
+})
+
+describe('the cards', () => {
+  it('deals every card to exactly one player, however many are playing', () => {
+    for (const players of [1, 2, 3, 4]) {
+      const game = gameWith(players)
+      BUILDS.forEach((build, index) => {
+        const dealt = game.players.flatMap((player) => hand(game, player.id, index))
+        expect(dealt).toHaveLength(build.cards.length)
+      })
+    }
+  })
+
+  it("only lets you play your own cards, and only while you're building", () => {
+    const game = gameWith(2)
+    next(game, 0)
+    const card = BUILDS[0]!.cards[0]!.id
+    const holder = owner(game, 0, card)!.id
+    expect(() => play(game, holder, card)).toThrow(RuleError)
+    next(game, 0)
+    expect(() => play(game, holder === 'p0' ? 'p1' : 'p0', card)).toThrow(RuleError)
+    play(game, holder, card)
+    expect(game.builds[0]!.played).toEqual([card])
+    play(game, holder, card)
+    expect(game.builds[0]!.played).toEqual([])
+  })
+
+  it('stops taking cards when the plank is full', () => {
+    const game = gameWith(1)
+    next(game, 0)
+    next(game, 0)
+    const cards = BUILDS[0]!.cards.map((card) => card.id)
+    for (const id of cards.slice(0, slots(0))) play(game, 'p0', id)
+    expect(() => play(game, 'p0', cards[slots(0)]!)).toThrow(RuleError)
+  })
+})
+
+describe('running the job', () => {
+  it('builds a metal plank from the right cards, with a bonus for the nice touches', () => {
+    const result = outcome(0, best(0))
+    expect(result.grade).toBe(3)
+    expect(result.problems).toBe(0)
+    expect(result.bonus).toBeGreaterThan(0)
+  })
+
+  it('loses a tick for a missing ingredient, a trap, and an ingredient that thing cannot use', () => {
+    expect(outcome(0, ['p-model']).lines.find((line) => line.kind === 'missing')?.ingredient).toBe('instructions')
+    expect(outcome(0, ['p-model', 'p-inst', 'p-inst-trap']).grade).toBe(2)
+    expect(outcome(0, ['p-model', 'p-inst', 'p-tools', 'p-loop']).grade).toBe(1)
+  })
+
+  it('charges one tick for a trap, not two', () => {
+    const result = outcome(0, ['p-model-trap', 'p-inst'])
+    expect(result.lines.filter((line) => line.ingredient === 'model').map((line) => line.kind)).toEqual(['trap'])
+    expect(result.grade).toBe(2)
+  })
+
+  it('builds nothing from an empty plank', () => {
+    expect(outcome(3, []).grade).toBe(0)
+  })
+
+  it('runs the job when the clock runs out', () => {
+    const game = gameWith(1)
+    next(game, 0)
+    tick(game, PHASE_SECONDS.learn! * 1000)
+    expect(game.phase).toBe('build')
+    tick(game, (PHASE_SECONDS.learn! + PHASE_SECONDS.build!) * 1000)
+    expect(game.phase).toBe('result')
+    expect(game.builds[0]!.done).toBe(true)
+  })
+})
+
+describe('the crossing', () => {
+  it('gets every baby across a bridge of metal planks', () => {
+    const game = ready(3)
+    BUILDS.forEach((_, index) => {
+      playRound(game, best(index))
+      next(game, 0)
+    })
     expect(game.phase).toBe('crossing')
     const result = crossing(game)
-    expect(result.weakestPlank).toBe(1)
-    expect(result.saved).toBe(8)
+    expect(result.saved).toBe(10)
     expect(result.won).toBe(true)
-    expect(result.score).toBe(80)
   })
 
-  it('saves everyone on an all metal bridge and only the light babies on straw', () => {
-    const metal = started(1)
-    const straw = started(1)
-    for (let index = 0; index < PLANKS.length; index++) {
-      playPlank(metal, 3)
-      next(metal, 0)
-      playPlank(straw, 1)
-      next(straw, 0)
-    }
-    expect(crossing(metal).saved).toBe(BABIES.length)
-    expect(crossing(straw).saved).toBe(4)
-    expect(crossing(straw).won).toBe(false)
-  })
-
-  it('takes hints off the score', () => {
-    const game = started(1)
-    next(game, 0)
-    takeHint(game)
-    takeHint(game)
-    expect(crossing(game).hintCost).toBe(7)
-  })
-})
-
-describe('the pen', () => {
-  it('goes round the table, one player per plank', () => {
-    const game = started(2)
-    expect(penHolder(game)!.id).toBe('p0')
-    playPlank(game, 3)
-    next(game, 0)
-    expect(penHolder(game)!.id).toBe('p1')
+  it('is only as strong as the weakest plank, and charges for hints', () => {
+    const game = ready(2)
+    BUILDS.forEach((_, index) => {
+      next(game, 0)
+      if (index === 0) takeHint(game)
+      const cards = index === 2 ? best(index).slice(0, 1) : best(index)
+      for (const id of cards) play(game, owner(game, game.build, id)!.id, id)
+      next(game, 0)
+      next(game, 0)
+    })
+    const result = crossing(game)
+    expect(result.weakestPlank).toBe(2)
+    expect(result.weakest).toBe(2)
+    expect(result.saved).toBe(8)
+    expect(result.hintCost).toBe(HINT_COST)
+    expect(result.score).toBe(80 + result.bonus - HINT_COST)
   })
 })

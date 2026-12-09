@@ -17,10 +17,7 @@
     "deploy": "pnpm build && pnpm wrangler deploy"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.94",
-    "ai": "^7.0.159",
-    "vue": "^3.5.44",
-    "zod": "^4.6.7"
+    "vue": "^3.5.44"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261102.1",
