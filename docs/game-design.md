@@ -1,64 +1,76 @@
 # Game design: get the babies across the bridge
 
-The game as it's live at https://build40for40.com/day28/play/. A team gives Tinsel, an AI elf, the right ingredients for six jobs. Each job is a plank. Every baby in the queue is waiting for a present. A lazy plank is made of straw, and babies are heavy.
+A team gives Tinsel, an AI elf, the ingredients for one job. Each game builds one thing from the recipe matrix, and its recipe becomes the bridge: one plank per ingredient it needs or is helped by. Every baby in the queue is waiting for a present. A lazy plank is made of straw, and babies are heavy.
 
 What it teaches is in [curriculum.md](curriculum.md).
 
 | | |
 | --- | --- |
 | Players | 1 to 4 phones and one big screen |
-| Length | About 20 minutes, one sitting |
-| Rounds | 6, one per column of the recipe matrix |
+| Length | About 5 minutes a game, and "Play another" for the next |
+| What you build | One of the six: a prompt, a skill, MCP, an agent, a voice agent or a team of agents |
+| Planks | 4 to 6, one for each ingredient the thing needs or is helped by |
 | Babies | 10, and 7 across is a win |
 | Typing | Optional. One line at most |
 
-## One round
+## Picking what to build
+
+In the lobby the main screen shows the six columns of the matrix. The host taps one, or "Surprise us" to draw one at random. Either can change until the game starts, and the game won't start without one. A prompt makes four planks (model, instructions, knowledge, evals), a skill and MCP five each, and the three agents all six. The bridge stays a gap until Tinsel has run the build, so it doesn't give the recipe away.
+
+## The round
 
 | Beat | Timer | What happens |
 | --- | --- | --- |
-| The concept | 30 seconds | The screen shows something people say at work ("I built an agent"), what it means in plain words, and tonight's job for Tinsel |
-| Solo | 75 seconds | The six ingredients are shared out, and move one seat round each round. On your phone, for each of yours, you pick a card, write one line of your own, or leave it out. Nobody sees anyone else's |
+| The concept | 30 seconds | The screen shows something people say at work ("I built an agent"), what it means in plain words, and tonight's job for Tinsel. The team talks about which ingredients it needs |
+| Solo | 75 seconds | The six ingredients are shared out round the table. On your phone, for each of yours, you pick a card, write one line of your own, or leave it out. Nobody sees anyone else's |
 | Together | 90 seconds | Every piece lands on the big screen as one build, labelled by ingredient and by who made it. The team reads it as Tinsel would and argues. Whoever made a piece can still change it or take it out |
-| Tinsel runs it | A few seconds | Claude plays Tinsel with exactly what the team built, and the screen shows what came out: the actual gift tag, the actual delivery log. A vague build gives a silly result |
-| The result | No timer | The screen goes through the build ingredient by ingredient, the plank turns to metal, wood or straw, the lesson is read out, and the matrix gains a column |
+| Tinsel runs it | Up to 25 seconds | Claude plays Tinsel with exactly what the team built, and the screen shows what came out: the actual gift tag, the actual delivery log. A vague build gives a silly result. If Claude doesn't answer in time, the cards speak for themselves |
+| The result | No timer | What Tinsel did, then the bridge appears: one plank per ingredient in the recipe, each metal, wood, straw or a hole. The screen goes through the build ingredient by ingredient and reads out the lesson |
+| The crossing | No timer | The babies cross one by one |
+| What you take back | No timer | The lesson, and the matrix with this game's column lit up. "Play another" goes back to the lobby with the same team |
 
-The main screen is the host. It holds the start, next and "show the recipe" buttons.
+The main screen is the host. It holds the pick, start, next and "show the recipe" buttons.
 
 ## Scoring
 
-Every plank starts at three ticks. Each of these costs one:
+Each ingredient in the recipe is a plank.
 
-- An ingredient the thing needs that was left out.
-- A trap: the right ingredient done badly ("Do something nice", "Santa's credit card, no limit").
-- An ingredient the thing can't use (a loop on a prompt, tools on a prompt).
+| What went in for that ingredient | Plank |
+| --- | --- |
+| A good piece: the right card, or a line of your own | Metal |
+| A trap: the right ingredient done badly ("Do something nice", "Santa's credit card, no limit") | Straw |
+| Nothing, for an ingredient it needs | A hole |
+| Nothing, for an ingredient it is only helped by | Wood |
 
-| Ticks | Plank | Holds |
-| --- | --- | --- |
-| 3 | Metal | Every baby |
-| 2 | Wood | Light and medium babies |
-| 1 | Straw | Light babies only |
-| 0 | A hole | Nobody |
+Each piece for an ingredient the thing can't use (a loop on a prompt, tools on a prompt) confuses Tinsel and drops every plank one material.
+
+| Plank | Holds |
+| --- | --- |
+| Metal | Every baby |
+| Wood | Light and medium babies |
+| Straw | Light babies only |
+| A hole | Nobody |
 
 The bridge is as strong as its weakest plank: metal gets 10 of 10 across, wood 8, straw 4, a hole none.
 
 | What happened | Points |
 | --- | --- |
 | Each baby across | +10 |
-| A good card for an ingredient that helps but isn't needed | +2 |
+| A good piece for an ingredient that helps but isn't needed | +2 |
 | Asking the screen to show the recipe | -5 |
 
-There is no AI judge. The score comes from which ingredients are in the build, so the same build always gets the same result. A line in your own words counts as that ingredient being there, however good the line is. What Tinsel does with it on screen is the proof, and it never changes the score. If Claude does not answer in 25 seconds the round carries on without the run.
+Claude only plays Tinsel. The score comes from which ingredients are in the build, so the same build always gets the same planks. A line in your own words counts as that ingredient being there, however good the line is. What Tinsel does with it on screen is the proof, and it never changes the score.
 
 ## What the team takes back to their desks
 
-The finished recipe matrix, and one line for each of the six things, with the material they earned on it.
+The lesson for the thing they built, and the whole recipe matrix with their column lit up, so the other five buzzwords make sense too.
 
 ## What the play tests changed
 
 | What we heard | What we did |
 | --- | --- |
 | "Are we selling prams?" | Swapped the pram shop for an AI elf delivering presents |
-| "We're shooting in the blind" | A mission briefing before round 1 |
+| "We're shooting in the blind" | A mission briefing before the round |
 | The roles were confusing | No roles. Secret cards on every phone |
 | "Very verbal" | Cards for everything. Writing is optional and one line |
 | The card version lost the solo then multiplayer flow | A solo and a collab in every round |

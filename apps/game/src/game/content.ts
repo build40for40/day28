@@ -55,10 +55,10 @@ export const BRIEFING = [
 ]
 
 export const HOW_A_ROUND_WORKS = [
-  'The screen shows something people say at work, like "I built an agent", and what it means.',
+  'The host picks something people say at work, like "I built an agent", or draws one. The screen says what it means.',
   'Solo: you make your own ingredients on your phone. Pick a card, write your own line, or leave it out.',
   'Together: everything lands on the big screen as one build. Fix it out loud before the clock runs out.',
-  'Tinsel runs the job for real with exactly what you built, and the plank gets made.',
+  'Tinsel runs the job for real with exactly what you built. Each ingredient it needs becomes a plank of the bridge.',
 ]
 
 /** A cell of the matrix: does this thing need this ingredient? */

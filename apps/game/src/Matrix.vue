@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { BUILDS, INGREDIENTS, INGREDIENT_INFO } from './game/content'
 
-/** How many columns to fill in. The rest stay as question marks until the team has built them. */
-defineProps<{ columns: number }>()
+/** The column this game built, which stands out. The other five are there to compare. */
+defineProps<{ pick: number }>()
 
 const MARK = { need: '●', helps: '◐', no: '' } as const
 </script>
@@ -13,8 +13,8 @@ const MARK = { need: '●', helps: '◐', no: '' } as const
       <thead>
         <tr>
           <th scope="col">Ingredient</th>
-          <th v-for="(build, index) in BUILDS" :key="build.name" scope="col" :class="{ hidden: index >= columns }">
-            {{ index < columns ? build.name : '?' }}
+          <th v-for="(build, index) in BUILDS" :key="build.name" scope="col" :class="{ ours: index === pick }">
+            {{ build.name }}
           </th>
         </tr>
       </thead>
@@ -23,8 +23,8 @@ const MARK = { need: '●', helps: '◐', no: '' } as const
           <th scope="row">
             <span :class="['tag', key]">{{ INGREDIENT_INFO[key].name }}</span>
           </th>
-          <td v-for="(build, index) in BUILDS" :key="build.name" :class="{ hidden: index >= columns }">
-            {{ index < columns ? MARK[build.recipe[key]] : '' }}
+          <td v-for="(build, index) in BUILDS" :key="build.name" :class="{ ours: index === pick }">
+            {{ MARK[build.recipe[key]] }}
           </td>
         </tr>
       </tbody>
@@ -63,8 +63,10 @@ thead th:first-child {
 td {
   font-size: 1.2rem;
 }
-.hidden {
-  opacity: 0.35;
+.ours {
+  background: var(--tile);
+  color: var(--text);
+  font-weight: 700;
 }
 .key {
   margin-top: 8px;

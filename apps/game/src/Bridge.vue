@@ -1,22 +1,29 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import { BABIES, BUILDS } from './game/content'
-import { material } from './game/engine'
+import { BABIES, BUILDS, INGREDIENT_INFO } from './game/content'
+import { bridge } from './game/engine'
 import type { Game } from './game/engine'
 
 const props = defineProps<{ game: Game; saved?: number | null }>()
 
-const STEP = 516 / BUILDS.length
-const WIDTH = STEP - 6
-const planks = computed(() =>
-  BUILDS.map((build, index) => ({
-    name: build.name,
-    x: 124 + index * STEP,
-    kind: props.game.builds[index]!.done ? material(props.game, index) : 'unbuilt',
-    current: index === props.game.build && !['lobby', 'mission', 'crossing', 'card'].includes(props.game.phase),
-  })),
-)
+/** The planks appear once Tinsel has run the build: one per ingredient the thing needs or is helped by. */
+const planks = computed(() => {
+  const built = bridge(props.game)
+  const step = 516 / Math.max(1, built.length)
+  return built.map((plank, index) => ({
+    ...plank,
+    name: INGREDIENT_INFO[plank.ingredient].name,
+    x: 124 + index * step,
+    width: step - 6,
+  }))
+})
+/** What the gap says before there is a bridge. */
+const gap = computed(() => {
+  if (!props.game.picked) return 'Pick what you are building'
+  const name = BUILDS[props.game.build]!.name
+  return props.game.phase === 'lobby' ? `Today: ${name}` : `The gap. Build ${name.toLowerCase()} to bridge it`
+})
 const waiting = computed(() => BABIES.length - (props.saved ?? 0))
 </script>
 
@@ -29,23 +36,15 @@ const waiting = computed(() => BABIES.length - (props.saved ?? 0))
       <text class="label" x="652" y="146">THE PRESENTS</text>
       <circle v-for="n in Math.min(waiting, 4)" :key="n" class="baby" :cx="24 + (n - 1) * 28" cy="104" r="9" />
       <text v-if="saved" class="count" x="700" y="110" text-anchor="middle">{{ saved }}</text>
-      <g v-for="(plank, index) in planks" :key="plank.name">
-        <rect
-          :class="['plank', plank.kind, { current: plank.current }]"
-          :x="plank.x"
-          y="120"
-          :width="WIDTH"
-          height="12"
-        />
-        <text :class="['name', { current: plank.current }]" :x="plank.x + WIDTH / 2" y="84" text-anchor="middle">
-          {{ index + 1 }}
-        </text>
-        <text :class="['label', { current: plank.current }]" :x="plank.x + WIDTH / 2" y="102" text-anchor="middle">
-          {{ plank.name }}
-        </text>
-        <text class="label" :x="plank.x + WIDTH / 2" y="154" text-anchor="middle">
-          {{ plank.kind === 'unbuilt' ? (plank.current ? 'building' : 'not built') : plank.kind }}
-        </text>
+      <template v-if="!planks.length">
+        <rect class="plank unbuilt" x="124" y="120" width="512" height="12" />
+        <text class="label current" x="380" y="102" text-anchor="middle">{{ gap }}</text>
+      </template>
+      <g v-for="(plank, index) in planks" :key="plank.ingredient">
+        <rect :class="['plank', plank.material]" :x="plank.x" y="120" :width="plank.width" height="12" />
+        <text class="name" :x="plank.x + plank.width / 2" y="84" text-anchor="middle">{{ index + 1 }}</text>
+        <text class="label" :x="plank.x + plank.width / 2" y="102" text-anchor="middle">{{ plank.name }}</text>
+        <text class="label" :x="plank.x + plank.width / 2" y="154" text-anchor="middle">{{ plank.material }}</text>
       </g>
       <path class="net" d="M124 200 Q380 228 636 200" />
       <text class="label" x="380" y="190" text-anchor="middle">the net (no babies are harmed)</text>

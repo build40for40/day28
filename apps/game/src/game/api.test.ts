@@ -10,7 +10,16 @@ function newRoom(): Room {
   return handleRoom(null, 'POST', 'create', {}, 0, fresh).room!
 }
 
-const host = (room: Room, action: string) => handleRoom(room, 'POST', 'host', { hostKey: 'secret', do: action }, 0, fresh)
+const host = (room: Room, action: string, extra: Record<string, unknown> = {}) =>
+  handleRoom(room, 'POST', 'host', { hostKey: 'secret', do: action, ...extra }, 0, fresh)
+
+/** A room with one player and the prompt picked, ready to start. */
+function joined(): Room {
+  const room = newRoom()
+  handleRoom(room, 'POST', 'join', { playerId: 'p0', name: 'Sam' }, 0, fresh)
+  host(room, 'pick', { which: 0 })
+  return room
+}
 
 describe('the room API', () => {
   it('makes a room and refuses to make it twice', () => {
@@ -27,11 +36,25 @@ describe('the room API', () => {
   it('turns away a room saved by an older version of the game', () => {
     const old = { game: { code: 'ABCD', phase: 'solo', builds: [{ played: [] }] }, hostKey: 'secret' } as unknown as Room
     expect(handleRoom(old, 'GET', '', {}, 0, fresh).status).toBe(410)
+    const sixRounds = { game: { code: 'ABCD', phase: 'solo', build: 2, builds: [{ pieces: {} }] }, hostKey: 'secret' } as unknown as Room
+    expect(handleRoom(sixRounds, 'GET', '', {}, 0, fresh).status).toBe(410)
   })
 
-  it('only lets the main screen start the game', () => {
+  it('only lets the main screen pick or draw what to build', () => {
+    const room = newRoom()
+    expect(handleRoom(room, 'POST', 'host', { hostKey: 'guess', do: 'pick', which: 2 }, 0, fresh).status).toBe(403)
+    expect(host(room, 'pick', { which: 'nonsense' }).status).toBe(409)
+    expect((host(room, 'pick', { which: 2 }).body as RoomView).game.build).toBe(2)
+    const drawn = (host(room, 'pick', { which: 'draw' }).body as RoomView).game
+    expect(drawn.drawn).toBe(true)
+    expect(drawn.build).not.toBe(2)
+  })
+
+  it('only lets the main screen start the game, once something is picked', () => {
     const room = newRoom()
     handleRoom(room, 'POST', 'join', { playerId: 'p0', name: 'Sam' }, 0, fresh)
+    expect(host(room, 'start').status).toBe(409)
+    host(room, 'pick', { which: 0 })
     expect(handleRoom(room, 'POST', 'host', { hostKey: 'guess', do: 'start' }, 0, fresh).status).toBe(403)
     const reply = host(room, 'start')
     expect(reply.status).toBe(200)
@@ -39,8 +62,7 @@ describe('the room API', () => {
   })
 
   it('takes a piece from a phone, shows it to everyone, and asks for a run when the build is locked', () => {
-    const room = newRoom()
-    handleRoom(room, 'POST', 'join', { playerId: 'p0', name: 'Sam' }, 0, fresh)
+    const room = joined()
     for (const action of ['start', 'next', 'next']) host(room, action)
     const made = handleRoom(room, 'POST', 'piece', { playerId: 'p0', ingredient: 'model', card: 'p-model' }, 0, fresh)
     expect(made.save).toBe(true)
@@ -54,8 +76,7 @@ describe('the room API', () => {
   })
 
   it('lets the cards speak when Tinsel takes too long', () => {
-    const room = newRoom()
-    handleRoom(room, 'POST', 'join', { playerId: 'p0', name: 'Sam' }, 0, fresh)
+    const room = joined()
     for (const action of ['start', 'next', 'next', 'next', 'next']) host(room, action)
     expect(room.game.phase).toBe('running')
     const later = handleRoom(room, 'GET', '', {}, RUN_TIMEOUT_MS + 1, fresh)

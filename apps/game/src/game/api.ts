@@ -1,12 +1,12 @@
 /** One room's API as a pure function, so the Durable Object and the fake dev server behave the same. */
 
 import { INGREDIENTS } from './content'
-import { RUN_TIMEOUT_MS, RuleError, applyRun, createGame, join, next, setPiece, start, takeHint, tick } from './engine'
+import { RUN_TIMEOUT_MS, RuleError, applyRun, choose, createGame, join, next, setPiece, start, takeHint, tick } from './engine'
 import type { Game } from './engine'
 
 export interface Room {
   game: Game
-  /** Only the main screen knows this, so only it can start, move on and sell hints. */
+  /** Only the main screen knows this, so only it can pick, start, move on and sell hints. */
   hostKey: string
 }
 
@@ -34,6 +34,7 @@ const text = (value: unknown) => (typeof value === 'string' ? value : '')
 
 /**
  * `action` is the last part of the path: "" to read, or create, join, host or piece.
+ * Host actions are pick (with `which`, a BUILDS index or "draw"), start, next and hint.
  * `fresh` supplies the code and host key for a room that's about to be created.
  */
 export function handleRoom(
@@ -56,7 +57,7 @@ export function handleRoom(
   if (!room) return fail(404, "There's no game with that code. Check the main screen.")
   const game = room.game
   // A room saved by an older version of the game can't be played by this one.
-  if (!Array.isArray(game.builds) || game.builds.some((state) => !state.pieces)) {
+  if (!Array.isArray(game.builds) || game.builds.some((state) => !state.pieces) || typeof game.picked !== 'boolean') {
     return fail(410, 'That game is from an older version. Start a new one on the big screen.')
   }
   const before = JSON.stringify(game)
@@ -74,7 +75,8 @@ export function handleRoom(
       join(game, text(body.playerId), text(body.name))
     } else if (action === 'host') {
       if (body.hostKey !== room.hostKey) return fail(403, 'Only the main screen can do that.')
-      if (body.do === 'start') start(game, now)
+      if (body.do === 'pick') choose(game, body.which === 'draw' ? 'draw' : Number(body.which))
+      else if (body.do === 'start') start(game, now)
       else if (body.do === 'next') run = next(game, now) || run
       else if (body.do === 'hint') takeHint(game)
       else return fail(400, "The main screen asked for something this game doesn't do.")

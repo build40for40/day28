@@ -15,7 +15,7 @@ import {
   MISSION,
   WIN_AT,
 } from './game/content'
-import { crossing, current, maker, material, outcome, pieceText } from './game/engine'
+import { bridge, crossing, current, maker, material, outcome, pieceText } from './game/engine'
 import { countdown, storage, useRoom } from './room'
 
 const props = defineProps<{ code: string }>()
@@ -29,6 +29,7 @@ const timer = computed(() => (game.value ? countdown(game.value.phaseEndsAt, now
 const joinAt = `${location.host}${import.meta.env.BASE_URL}`.replace(/\/$/, '')
 
 const host = (action: 'start' | 'next' | 'hint') => send('host', { hostKey, do: action })
+const pick = (which: number | 'draw') => send('host', { hostKey, do: 'pick', which })
 
 /** The build so far: one row per ingredient, with who is making it and what they put in. */
 const rows = computed(() => {
@@ -42,12 +43,8 @@ const rows = computed(() => {
   }))
 })
 const ran = computed(() => (game.value && state.value ? outcome(game.value.build, state.value.pieces) : null))
-/** How many columns of the matrix the team has earned so far. */
-const columns = computed(() => {
-  if (!game.value) return 0
-  if (game.value.phase === 'crossing' || game.value.phase === 'card') return BUILDS.length
-  return game.value.build + (game.value.phase === 'result' ? 1 : 0)
-})
+/** The planks Tinsel's build made, once it has run. */
+const planks = computed(() => (game.value ? bridge(game.value) : []))
 const needed = computed(() => (build.value ? INGREDIENTS.filter((key) => build.value!.recipe[key] === 'need') : []))
 
 const result = computed(() => (game.value ? crossing(game.value) : null))
@@ -62,7 +59,7 @@ const savedSoFar = computed(() => result.value?.across.slice(0, revealed.value).
 const nextLabel = computed(() => {
   switch (game.value?.phase) {
     case 'mission':
-      return 'We get it. Start round 1'
+      return "We get it. Let's go"
     case 'learn':
       return 'Start the solo'
     case 'solo':
@@ -70,9 +67,11 @@ const nextLabel = computed(() => {
     case 'collab':
       return 'Lock it and run it'
     case 'result':
-      return game.value.build < BUILDS.length - 1 ? 'Next round' : 'Send the babies across'
+      return 'Send the babies across'
     case 'crossing':
       return 'Show what we learned'
+    case 'card':
+      return 'Play another'
     default:
       return ''
   }
@@ -99,6 +98,27 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
       <section v-if="game.phase === 'lobby'" class="panel stack">
         <h1>Get the babies across the bridge</h1>
         <p><strong>The mission:</strong> {{ MISSION }}</p>
+        <h3>What are we building today?</h3>
+        <div class="picks">
+          <button
+            v-for="(item, index) in BUILDS"
+            :key="item.name"
+            :class="['pick', { on: game.picked && game.build === index }]"
+            :aria-pressed="game.picked && game.build === index"
+            :disabled="!hostKey"
+            @click="pick(index)"
+          >
+            <strong>{{ item.name }}</strong>
+            <span class="small">"{{ item.claim }}"</span>
+          </button>
+          <button class="pick draw" :disabled="!hostKey" @click="pick('draw')">
+            <strong>Surprise us</strong>
+            <span class="small">Draw one at random</span>
+          </button>
+        </div>
+        <p v-if="game.picked" class="big">
+          {{ game.drawn ? 'The draw says' : "You're building" }}: <strong>{{ build.name }}</strong>.
+        </p>
         <h3>On the team ({{ game.players.length }} of 4)</h3>
         <p v-if="!game.players.length" class="muted">Nobody yet. Open the link above on your phone.</p>
         <div class="row">
@@ -127,7 +147,7 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
       </section>
 
       <section v-else-if="game.phase === 'learn'" class="panel stack">
-        <h3>Round {{ game.build + 1 }} of {{ BUILDS.length }}. Somebody at work says</h3>
+        <h3>Today, somebody at work says</h3>
         <h1 class="quote">{{ build.claim }}</h1>
         <p class="big">{{ build.means }}</p>
         <p><strong>Tonight's job:</strong> {{ build.job }}</p>
@@ -141,7 +161,7 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
       </section>
 
       <section v-else-if="game.phase === 'solo'" class="panel stack">
-        <h3>Round {{ game.build + 1 }} of {{ BUILDS.length }}. Solo: make your piece</h3>
+        <h3>Solo: make your piece</h3>
         <h1 class="quote">{{ build.claim }}</h1>
         <p><strong>Tonight's job:</strong> {{ build.job }}</p>
         <p class="muted">
@@ -158,7 +178,7 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
       </section>
 
       <section v-else-if="game.phase === 'collab'" class="panel stack">
-        <h3>Round {{ game.build + 1 }} of {{ BUILDS.length }}. Together: this is what you built</h3>
+        <h3>Together: this is what you built</h3>
         <h1 class="quote">{{ build.claim }}</h1>
         <p><strong>Tonight's job:</strong> {{ build.job }}</p>
         <p class="muted">
@@ -176,22 +196,26 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
       </section>
 
       <section v-else-if="game.phase === 'running'" class="panel stack">
-        <h3>Round {{ game.build + 1 }} of {{ BUILDS.length }}. Running it</h3>
+        <h3>Running it</h3>
         <h1>Tinsel is doing the job with exactly what you gave it.</h1>
         <p class="muted">Nothing more and nothing less. Hold on to something.</p>
       </section>
 
       <section v-else-if="game.phase === 'result' && ran" class="panel stack">
-        <h3>Round {{ game.build + 1 }} of {{ BUILDS.length }}. Tinsel ran it</h3>
+        <h3>Tinsel ran it</h3>
         <template v-if="state.run">
           <h3>What Tinsel did with it</h3>
           <pre class="output">{{ state.run.text }}</pre>
         </template>
         <p v-else class="muted small">Tinsel's line was busy, so here is what the build says on its own.</p>
-        <h1>
-          {{ MATERIAL_NAMES[material(game, game.build)] }}.
-          <span :class="['chip', material(game, game.build)]">{{ ran.grade }} of 3</span>
-        </h1>
+        <h1>A bridge of {{ planks.length }} planks. The weakest is {{ MATERIAL_NAMES[material(game)].toLowerCase() }}.</h1>
+        <ul class="lessons">
+          <li v-for="plank in planks" :key="plank.ingredient">
+            <span :class="['chip', plank.material]">{{ plank.material }}</span>
+            <span :class="['tag', plank.ingredient]">{{ INGREDIENT_INFO[plank.ingredient].name }}</span>
+          </li>
+        </ul>
+        <h3>What went into it</h3>
         <ul class="ticks">
           <li v-for="(line, index) in ran.lines" :key="index">
             <span :class="line.kind === 'good' || line.kind === 'bonus' ? 'done' : 'error'">{{ MARK[line.kind] }}</span>
@@ -224,26 +248,21 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
             <strong>{{ result.score }} points:</strong> {{ result.saved }} babies at 10 each, plus {{ result.bonus }} for nice
             touches, minus {{ result.hintCost }} for hints. You needed {{ WIN_AT }} across to win.
           </p>
-          <p v-if="result.saved < BABIES.length">
-            The weakest plank was <strong>{{ result.weakestPlank + 1 }}, {{ BUILDS[result.weakestPlank]!.name }}</strong>. A
-            bridge is only as strong as that one.
+          <p v-if="result.saved < BABIES.length && result.weakestPlank">
+            The weakest plank was <strong>{{ INGREDIENT_INFO[result.weakestPlank].name }}</strong>. A bridge is only as strong
+            as that one.
           </p>
         </template>
         <div v-if="game.phase === 'card'" class="stack">
           <h3>What you take back to your desk</h3>
-          <p class="muted">Next time somebody says one of these at work, this is what they mean.</p>
-          <ul class="lessons">
-            <li v-for="(item, index) in BUILDS" :key="item.name">
-              <span :class="['chip', material(game, index)]">{{ material(game, index) }}</span>
-              <span><strong>"{{ item.claim }}"</strong> {{ item.lesson }}</span>
-            </li>
-          </ul>
+          <p class="lesson"><strong>"{{ build.claim }}"</strong> {{ build.lesson }}</p>
+          <p class="muted">Next time somebody says one of the others at work, the matrix below says what it is made of.</p>
         </div>
       </section>
 
-      <section v-if="columns > 0 && ['result', 'crossing', 'card'].includes(game.phase)" class="panel stack">
-        <h3>The recipe matrix{{ columns < BUILDS.length ? `, ${columns} of ${BUILDS.length} so far` : '' }}</h3>
-        <Matrix :columns="columns" />
+      <section v-if="['result', 'crossing', 'card'].includes(game.phase)" class="panel stack">
+        <h3>The recipe matrix. {{ build.name }} is lit up</h3>
+        <Matrix :pick="game.build" />
       </section>
 
       <p v-if="state.hint && ['solo', 'collab'].includes(game.phase)" class="panel hint">
@@ -252,7 +271,7 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
       </p>
 
       <footer v-if="hostKey" class="row controls">
-        <button v-if="game.phase === 'lobby'" class="go" :disabled="!game.players.length" @click="host('start')">
+        <button v-if="game.phase === 'lobby'" class="go" :disabled="!game.players.length || !game.picked" @click="host('start')">
           Start the game
         </button>
         <button v-if="nextLabel" class="go" @click="host('next')">{{ nextLabel }}</button>
@@ -266,6 +285,34 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
 </template>
 
 <style scoped>
+.picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 10px;
+}
+.pick {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  text-align: left;
+  padding: 12px 14px;
+  background: var(--panel);
+  border: 2px solid var(--edge);
+  border-radius: 12px;
+  font-weight: 400;
+  color: var(--sub);
+}
+.pick strong {
+  color: var(--text);
+  font-size: 1.05rem;
+}
+.pick.on {
+  border-color: var(--action);
+  background: var(--tile);
+}
+.pick.draw {
+  border-style: dashed;
+}
 .screen {
   max-width: 980px;
   margin: 0 auto;
