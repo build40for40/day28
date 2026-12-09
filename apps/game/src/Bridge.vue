@@ -162,7 +162,7 @@ const fell = computed(() => {
         </g>
       </template>
       <g v-for="(plank, index) in planks" :key="plank.ingredient">
-        <g :class="['plank', plank.material, { snapped: broken && index === weakest }]" :style="{ animationDelay: `${index * -0.3}s` }">
+        <g :class="['plank', plank.material, { snapped: broken && index === weakest }]" role="img" :aria-label="`${plank.name}: ${plank.material}`" :style="{ animationDelay: `${index * -0.3}s` }">
           <template v-if="plank.material === 'hole'">
             <rect class="hole-edge" :x="plank.x" :y="DECK" :width="plank.width" height="20" rx="10" />
           </template>
@@ -192,9 +192,7 @@ const fell = computed(() => {
               class="bristle"
               :d="`M${plank.x + 6} ${DECK + 22} l -3 6 M${plank.x + plank.width / 2} ${DECK + 22} l 2 7 M${plank.x + plank.width - 8} ${DECK + 22} l 3 6`"
             />
-            <text :class="['material', plank.material]" :x="plank.x + plank.width / 2" :y="DECK + 15" text-anchor="middle">{{ plank.material }}</text>
           </template>
-          <text v-if="plank.material === 'hole'" class="material hole" :x="plank.x + plank.width / 2" :y="DECK + 14" text-anchor="middle">hole</text>
         </g>
         <g class="badge">
           <circle :cx="plank.x + plank.width / 2" cy="98" r="11" />
@@ -346,15 +344,6 @@ text {
   fill: var(--text);
   font-size: 11px;
   font-weight: 700;
-}
-.material {
-  font-size: 10px;
-  font-weight: 700;
-  fill: #081633;
-  pointer-events: none;
-}
-.material.hole {
-  fill: var(--hole);
 }
 .count circle {
   fill: var(--action);
