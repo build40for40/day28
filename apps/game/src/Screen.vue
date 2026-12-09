@@ -93,7 +93,11 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
     <p v-if="!game && !error" class="muted">Opening the room.</p>
 
     <template v-if="game && build && state">
-      <Bridge :game="game" :saved="game.phase === 'crossing' || game.phase === 'card' ? savedSoFar : null" />
+      <Bridge
+        :game="game"
+        :saved="game.phase === 'crossing' || game.phase === 'card' ? savedSoFar : null"
+        :fate="(game.phase === 'crossing' || game.phase === 'card') && result ? result.across.slice(0, revealed) : null"
+      />
 
       <section v-if="game.phase === 'lobby'" class="panel stack">
         <h1>Get the babies across the bridge</h1>
