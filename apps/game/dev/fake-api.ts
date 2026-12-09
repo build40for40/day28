@@ -5,6 +5,7 @@ import type { Plugin } from 'vite'
 
 import { handleRoom, roomCode } from '../src/game/api'
 import type { Room } from '../src/game/api'
+import { applyRun } from '../src/game/engine'
 
 const API = '/day28/play/api/rooms'
 
@@ -38,6 +39,12 @@ export function fakeApi(): Plugin {
           hostKey: randomUUID(),
         })
         if (reply.room) rooms.set(key, reply.room)
+
+        if (reply.run && reply.room) {
+          const { game } = reply.room
+          // A short wait, so the running screen gets its moment. There is no Claude here, so the cards speak for themselves.
+          setTimeout(() => applyRun(game, null, Date.now()), 1500)
+        }
 
         res.writeHead(reply.status, { 'Content-Type': 'application/json' })
         res.end(JSON.stringify(reply.body))

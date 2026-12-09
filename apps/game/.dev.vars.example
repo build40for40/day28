@@ -1,0 +1,2 @@
+# Copy to .dev.vars for wrangler dev. Set each one in production with: pnpm wrangler secret put NAME
+ANTHROPIC_API_KEY=

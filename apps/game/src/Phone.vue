@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
-import { BUILDS, HINT_COST, INGREDIENTS, INGREDIENT_INFO, MATERIAL_NAMES, MISSION } from './game/content'
-import { crossing, current, hand, material, outcome, slots } from './game/engine'
+import { BUILDS, INGREDIENTS, INGREDIENT_INFO, MATERIAL_NAMES, MISSION, OWN_LIMIT } from './game/content'
+import type { Ingredient } from './game/content'
+import { crossing, current, material, mine, outcome } from './game/engine'
 import { countdown, storage, useRoom } from './room'
 
 const props = defineProps<{ code: string }>()
@@ -16,10 +17,10 @@ const me = computed(() => game.value?.players.find((player) => player.id === pla
 const build = computed(() => (game.value ? BUILDS[game.value.build]! : null))
 const state = computed(() => (game.value ? current(game.value) : null))
 const timer = computed(() => (game.value ? countdown(game.value.phaseEndsAt, now.value) : ''))
-const cards = computed(() => (game.value ? hand(game.value, playerId) : []))
-const room = computed(() => (game.value ? slots(game.value.build) : 0))
+const making = computed(() => (game.value ? mine(game.value, playerId) : []))
 const needed = computed(() => (build.value ? INGREDIENTS.filter((key) => build.value!.recipe[key] === 'need') : []))
-const ran = computed(() => (game.value && state.value ? outcome(game.value.build, state.value.played) : null))
+const ran = computed(() => (game.value && state.value ? outcome(game.value.build, state.value.pieces) : null))
+const cardsFor = (ingredient: Ingredient) => build.value?.cards.filter((card) => card.ingredient === ingredient) ?? []
 
 const name = ref(storage.get('day28-name') ?? '')
 async function join() {
@@ -27,7 +28,39 @@ async function join() {
   await send('join', { playerId, name: name.value })
 }
 
-const play = (cardId: string) => send('play', { playerId, cardId })
+/** The lines this phone is typing, and which ingredients have the "write my own" box open. Reset every round. */
+const own = ref<Partial<Record<Ingredient, string>>>({})
+const writing = ref<Partial<Record<Ingredient, boolean>>>({})
+watch(
+  () => game.value?.build,
+  () => {
+    own.value = {}
+    writing.value = {}
+  },
+)
+
+const pick = (ingredient: Ingredient, card: string) => {
+  writing.value[ingredient] = false
+  void send('piece', { playerId, ingredient, card })
+}
+const leaveOut = (ingredient: Ingredient) => {
+  writing.value[ingredient] = false
+  void send('piece', { playerId, ingredient })
+}
+const timers = new Map<string, ReturnType<typeof setTimeout>>()
+/** Waits for a pause in the typing before sending, so the main screen keeps up without a request per key. */
+function type(ingredient: Ingredient, text: string) {
+  own.value[ingredient] = text
+  clearTimeout(timers.get(ingredient))
+  timers.set(
+    ingredient,
+    setTimeout(() => send('piece', { playerId, ingredient, own: text }), 400),
+  )
+}
+function startWriting(ingredient: Ingredient) {
+  writing.value[ingredient] = true
+  if (own.value[ingredient]?.trim()) type(ingredient, own.value[ingredient]!)
+}
 
 const result = computed(() => (game.value ? crossing(game.value) : null))
 </script>
@@ -66,45 +99,78 @@ const result = computed(() => (game.value ? crossing(game.value) : null))
 
         <section v-if="game.phase === 'mission'" class="panel stack">
           <h2>Look up.</h2>
-          <p>The main screen has the mission, the six ingredients and how a round works. Nothing to type, ever.</p>
+          <p>The main screen has the mission, the six ingredients and how a round works.</p>
         </section>
 
         <section v-else-if="game.phase === 'learn'" class="panel stack">
           <h3>Round {{ game.build + 1 }} of {{ BUILDS.length }}</h3>
           <h2 class="quote">{{ build.claim }}</h2>
           <p>{{ build.means }}</p>
-          <p class="muted">Look up and talk. Your cards are coming.</p>
+          <p class="muted">Look up and talk. Your ingredients are coming.</p>
         </section>
 
-        <template v-else-if="game.phase === 'build'">
+        <template v-else-if="game.phase === 'solo' || game.phase === 'collab'">
           <section class="panel stack">
             <h3>Round {{ game.build + 1 }}: "{{ build.claim }}"</h3>
             <p><strong>Tonight's job:</strong> {{ build.job }}</p>
-            <p class="small muted">{{ state.played.length }} of {{ room }} slots on the plank are full.</p>
+            <p v-if="game.phase === 'solo'" class="small">
+              <strong>Solo.</strong> Make your ingredients below. Nobody can see them yet.
+            </p>
+            <p v-else class="small">
+              <strong>Together.</strong> Everything is on the big screen now. Talk, and change yours if the team agrees.
+            </p>
             <p v-if="state.hint" class="small">
               <strong>The recipe:</strong>
               <span v-for="key in needed" :key="key" :class="['tag', key]">{{ INGREDIENT_INFO[key].name }}</span>
             </p>
           </section>
-          <section class="stack">
-            <h3>Your secret cards. Tap to play, tap again to take back</h3>
+
+          <section v-for="ingredient in making" :key="ingredient" class="panel stack">
+            <div>
+              <span :class="['tag', ingredient]">{{ INGREDIENT_INFO[ingredient].name }}</span>
+            </div>
+            <p class="small">{{ INGREDIENT_INFO[ingredient].plain }} Does "{{ build.name }}" need it? If so, which one?</p>
             <button
-              v-for="card in cards"
+              v-for="card in cardsFor(ingredient)"
               :key="card.id"
-              :class="['card', { on: state.played.includes(card.id) }]"
-              :aria-pressed="state.played.includes(card.id)"
-              @click="play(card.id)"
+              :class="['option', { on: state.pieces[ingredient]?.card === card.id }]"
+              :aria-pressed="state.pieces[ingredient]?.card === card.id"
+              @click="pick(ingredient, card.id)"
             >
-              <span :class="['tag', card.ingredient]">{{ INGREDIENT_INFO[card.ingredient].name }}</span>
-              <strong>{{ card.text }}</strong>
-              <span class="small">{{ state.played.includes(card.id) ? 'On the plank. Tap to take back' : 'In your hand' }}</span>
+              {{ card.text }}
             </button>
-            <p v-if="!cards.length" class="muted">No cards for you this round. Help the others decide.</p>
-            <p class="muted small">
-              Some cards are traps, and some ingredients this thing can't use at all. Say yours out loud before you play it.
-            </p>
+            <button
+              :class="['option', { on: writing[ingredient] || !!state.pieces[ingredient]?.own }]"
+              :aria-pressed="writing[ingredient] || !!state.pieces[ingredient]?.own"
+              @click="startWriting(ingredient)"
+            >
+              Write my own
+            </button>
+            <label v-if="writing[ingredient] || state.pieces[ingredient]?.own" class="stack" :for="`own-${ingredient}`">
+              <span class="small">One line, in your own words</span>
+              <input
+                :id="`own-${ingredient}`"
+                :value="own[ingredient] ?? state.pieces[ingredient]?.own ?? ''"
+                :maxlength="OWN_LIMIT"
+                autocomplete="off"
+                @input="type(ingredient, ($event.target as HTMLInputElement).value)"
+              />
+            </label>
+            <button
+              :class="['option', 'out', { on: !state.pieces[ingredient] && !writing[ingredient] }]"
+              :aria-pressed="!state.pieces[ingredient] && !writing[ingredient]"
+              @click="leaveOut(ingredient)"
+            >
+              Leave it out
+            </button>
           </section>
+          <p v-if="!making.length" class="muted">No ingredients for you this round. Help the others decide.</p>
         </template>
+
+        <section v-else-if="game.phase === 'running'" class="panel stack">
+          <h2>Tinsel is running it.</h2>
+          <p>Look up.</p>
+        </section>
 
         <section v-else-if="game.phase === 'result' && ran" class="panel stack">
           <h2>
@@ -112,7 +178,7 @@ const result = computed(() => (game.value ? crossing(game.value) : null))
             <span :class="['chip', material(game, game.build)]">{{ ran.grade }} of 3</span>
           </h2>
           <p><strong>{{ build.name }}:</strong> {{ build.lesson }}</p>
-          <p class="muted">What each card did is on the main screen.</p>
+          <p class="muted">What Tinsel did with it is on the main screen.</p>
         </section>
 
         <section v-else-if="result" class="panel stack">
@@ -121,7 +187,6 @@ const result = computed(() => (game.value ? crossing(game.value) : null))
             {{ result.saved }} of 10 across, {{ result.score }} points. The finished matrix is on the main screen.
           </p>
           <p v-else>Look up.</p>
-          <p v-if="game.phase === 'card'" class="muted small">Costs to see a recipe: {{ HINT_COST }} points each.</p>
         </section>
       </template>
     </template>
@@ -143,29 +208,24 @@ const result = computed(() => (game.value ? crossing(game.value) : null))
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
-.card {
-  display: grid;
-  gap: 6px;
-  justify-items: start;
-  text-align: left;
+.option {
   width: 100%;
-  padding: 14px;
+  text-align: left;
+  padding: 12px 14px;
   background: var(--panel);
   border: 2px solid var(--edge);
-  border-radius: 12px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+.option.out {
   font-weight: 400;
   color: var(--sub);
+  border-style: dashed;
 }
-.card strong {
-  font-size: 1.05rem;
-}
-.card.on {
+.option.on {
   border-color: var(--action);
+  border-style: solid;
   background: var(--tile);
-}
-.card.on .small {
-  color: var(--action);
-  font-weight: 700;
 }
 .tag + .tag {
   margin-left: 6px;

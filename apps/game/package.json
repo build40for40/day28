@@ -17,6 +17,8 @@
     "deploy": "pnpm build && pnpm wrangler deploy"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.115",
+    "ai": "^7.1.1",
     "vue": "^3.5.44"
   },
   "devDependencies": {

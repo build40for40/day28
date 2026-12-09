@@ -1,22 +1,35 @@
 /** The rules of the game as pure functions, shared by the room Worker, the fake API and the tests. */
 
-import { BABIES, BONUS_POINTS, BUILDS, HINT_COST, INGREDIENTS, INGREDIENT_INFO, MATERIALS, WIN_AT } from './content'
-import type { Card, Ingredient, Material } from './content'
+import { BABIES, BONUS_POINTS, BUILDS, HINT_COST, INGREDIENTS, INGREDIENT_INFO, MATERIALS, OWN_LIMIT, WIN_AT } from './content'
+import type { Ingredient, Material } from './content'
 
-export type Phase = 'lobby' | 'mission' | 'learn' | 'build' | 'result' | 'crossing' | 'card'
+export type Phase = 'lobby' | 'mission' | 'learn' | 'solo' | 'collab' | 'running' | 'result' | 'crossing' | 'card'
 
 export interface Player {
   id: string
   name: string
 }
 
+/** What one player made for one ingredient: a card from their hand, or a line of their own. Nothing means they left it out. */
+export interface Piece {
+  card?: string
+  own?: string
+}
+
+/** What Tinsel handed back when it ran the build for real. */
+export interface Run {
+  text: string
+  /** Claude played Tinsel, or the line was busy and the cards speak for themselves. */
+  by: 'ai' | 'cards'
+}
+
 export interface BuildState {
-  /** Ids of the cards on the plank, in the order they were played. */
-  played: string[]
+  pieces: Partial<Record<Ingredient, Piece>>
   /** True when the team paid to see the recipe. */
   hint: boolean
   /** True once Tinsel has run the job. */
   done: boolean
+  run: Run | null
 }
 
 export interface Game {
@@ -36,8 +49,12 @@ export const MAX_PLAYERS = 4
 /** Seconds on the clock for each timed phase. Everything else waits for the host. */
 export const PHASE_SECONDS: Partial<Record<Phase, number>> = {
   learn: 30,
-  build: 100,
+  solo: 75,
+  collab: 90,
 }
+
+/** If Tinsel hasn't answered after this long, the cards speak for themselves. */
+export const RUN_TIMEOUT_MS = 25_000
 
 export function createGame(code: string, now: number): Game {
   return {
@@ -47,7 +64,7 @@ export function createGame(code: string, now: number): Game {
     phaseStartedAt: now,
     phaseEndsAt: null,
     players: [],
-    builds: BUILDS.map(() => ({ played: [], hint: false, done: false })),
+    builds: BUILDS.map(() => ({ pieces: {}, hint: false, done: false, run: null })),
   }
 }
 
@@ -83,36 +100,42 @@ export function current(game: Game): BuildState {
   return game.builds[game.build]!
 }
 
-/** Who holds a card: the cards go round the table, starting one seat further on each round. */
-export function owner(game: Game, build: number, cardId: string): Player | undefined {
-  const index = BUILDS[build]!.cards.findIndex((card) => card.id === cardId)
-  if (index < 0 || !game.players.length) return undefined
-  return game.players[(index + build) % game.players.length]
+/** Who makes an ingredient this round: the six go round the table, starting one seat further on each round. */
+export function maker(game: Game, build: number, ingredient: Ingredient): Player | undefined {
+  if (!game.players.length) return undefined
+  return game.players[(INGREDIENTS.indexOf(ingredient) + build) % game.players.length]
 }
 
-/** The secret cards one player holds this round. */
-export function hand(game: Game, playerId: string, build = game.build): Card[] {
-  return BUILDS[build]!.cards.filter((card) => owner(game, build, card.id)?.id === playerId)
+/** The ingredients one player is making this round. */
+export function mine(game: Game, playerId: string, build = game.build): Ingredient[] {
+  return INGREDIENTS.filter((ingredient) => maker(game, build, ingredient)?.id === playerId)
 }
 
-/** How many cards fit on the plank: one for every ingredient this thing needs or is helped by. */
-export function slots(build: number): number {
-  return Object.values(BUILDS[build]!.recipe).filter((need) => need !== 'no').length
+/** The words a piece puts into the build, or an empty string when it was left out. */
+export function pieceText(build: number, piece: Piece | undefined): string {
+  if (!piece) return ''
+  if (piece.own?.trim()) return piece.own.trim()
+  return BUILDS[build]!.cards.find((card) => card.id === piece.card)?.text ?? ''
 }
 
-/** Moves the game on one step. */
-export function next(game: Game, now: number) {
+/**
+ * Moves the game on one step. Returns true when the game has just started running the build,
+ * so the caller knows to go and ask Tinsel.
+ */
+export function next(game: Game, now: number): boolean {
   switch (game.phase) {
     case 'mission':
       enter(game, 'learn', now)
-      break
+      return false
     case 'learn':
-      enter(game, 'build', now)
-      break
-    case 'build':
-      current(game).done = true
-      enter(game, 'result', now)
-      break
+      enter(game, 'solo', now)
+      return false
+    case 'solo':
+      enter(game, 'collab', now)
+      return false
+    case 'collab':
+      enter(game, 'running', now)
+      return true
     case 'result':
       if (game.build < BUILDS.length - 1) {
         game.build += 1
@@ -120,42 +143,61 @@ export function next(game: Game, now: number) {
       } else {
         enter(game, 'crossing', now)
       }
-      break
+      return false
     case 'crossing':
       enter(game, 'card', now)
-      break
+      return false
+    default:
+      return false
   }
 }
 
-/** Runs the clock. */
-export function tick(game: Game, now: number) {
-  while (game.phaseEndsAt !== null && now >= game.phaseEndsAt) next(game, game.phaseEndsAt)
+/** Runs the clock. Returns true when the timer has just started the run. */
+export function tick(game: Game, now: number): boolean {
+  let running = false
+  while (game.phaseEndsAt !== null && now >= game.phaseEndsAt) {
+    if (next(game, game.phaseEndsAt)) running = true
+  }
+  return running
 }
 
-/** Puts one of your cards on the plank, or takes it back off. */
-export function play(game: Game, playerId: string, cardId: string) {
-  if (game.phase !== 'build') throw new RuleError('The cards are down. Look up.')
-  if (owner(game, game.build, cardId)?.id !== playerId) throw new RuleError("That isn't your card.")
+/** Sets what you made for one of your ingredients: a card, a line of your own, or nothing to leave it out. */
+export function setPiece(game: Game, playerId: string, ingredient: Ingredient, piece: Piece | null) {
+  if (game.phase !== 'solo' && game.phase !== 'collab') throw new RuleError('The build is locked. Look up.')
+  if (maker(game, game.build, ingredient)?.id !== playerId) throw new RuleError("That ingredient isn't yours to make.")
   const state = current(game)
-  if (state.played.includes(cardId)) {
-    state.played = state.played.filter((id) => id !== cardId)
-    return
+  const own = piece?.own?.replace(/\s+/g, ' ').slice(0, OWN_LIMIT)
+  if (own?.trim()) {
+    state.pieces[ingredient] = { own }
+  } else if (piece?.card) {
+    const card = BUILDS[game.build]!.cards.find((candidate) => candidate.id === piece.card)
+    if (card?.ingredient !== ingredient) throw new RuleError("That card isn't that ingredient.")
+    state.pieces[ingredient] = { card: card.id }
+  } else {
+    delete state.pieces[ingredient]
   }
-  if (state.played.length >= slots(game.build)) throw new RuleError('The plank is full. Somebody take a card off first.')
-  state.played.push(cardId)
 }
 
 export function takeHint(game: Game) {
-  if (game.phase !== 'build') throw new RuleError('Hints are for while you are building.')
+  if (game.phase !== 'solo' && game.phase !== 'collab') throw new RuleError('Hints are for while you are building.')
   current(game).hint = true
+}
+
+/** Tinsel has run the build, or didn't answer, in which case the cards speak for themselves. */
+export function applyRun(game: Game, run: Run | null, now: number) {
+  if (game.phase !== 'running') return
+  const state = current(game)
+  state.run = run
+  state.done = true
+  enter(game, 'result', now)
 }
 
 export interface Line {
   ingredient: Ingredient
   /** good: a needed ingredient, done well. bonus: a helpful extra. missing, trap and wrong each cost a tick. */
   kind: 'good' | 'bonus' | 'missing' | 'trap' | 'wrong'
-  /** The card that was played, or empty when the ingredient is missing. */
-  card: string
+  /** What was put in, or empty when the ingredient is missing. */
+  piece: string
   text: string
 }
 
@@ -167,33 +209,38 @@ export interface Outcome {
   grade: number
 }
 
-/** What happens when Tinsel runs the job with exactly these cards. */
-export function outcome(build: number, played: string[]): Outcome {
+/** What the build is made of, ingredient by ingredient. */
+export function outcome(build: number, pieces: Partial<Record<Ingredient, Piece>>): Outcome {
   const { recipe, cards } = BUILDS[build]!
-  const on = cards.filter((card) => played.includes(card.id))
   const lines: Line[] = []
   for (const ingredient of INGREDIENTS) {
-    const mine = on.filter((card) => card.ingredient === ingredient)
     const need = recipe[ingredient]
-    for (const card of mine) {
-      if (need === 'no') lines.push({ ingredient, kind: 'wrong', card: card.text, text: card.why ?? 'This thing has no use for that.' })
-      else if (card.trap) lines.push({ ingredient, kind: 'trap', card: card.text, text: card.why ?? 'That went badly.' })
-      else if (need === 'need') lines.push({ ingredient, kind: 'good', card: card.text, text: 'Needed, and done well.' })
-      else lines.push({ ingredient, kind: 'bonus', card: card.text, text: 'Not essential here, but a nice touch.' })
+    const piece = pieceText(build, pieces[ingredient])
+    if (!piece) {
+      if (need === 'need') lines.push({ ingredient, kind: 'missing', piece: '', text: INGREDIENT_INFO[ingredient].missing })
+      continue
     }
-    // A trap already cost its tick, so only an ingredient nobody played at all counts as missing.
-    if (need === 'need' && mine.length === 0) {
-      lines.push({ ingredient, kind: 'missing', card: '', text: INGREDIENT_INFO[ingredient].missing })
+    const card = pieces[ingredient]?.own?.trim() ? undefined : cards.find((candidate) => candidate.id === pieces[ingredient]?.card)
+    if (need === 'no') {
+      const why = cards.find((candidate) => candidate.ingredient === ingredient)?.why
+      lines.push({ ingredient, kind: 'wrong', piece, text: why ?? 'This thing has no use for that.' })
+    } else if (card?.trap) {
+      lines.push({ ingredient, kind: 'trap', piece, text: card.why ?? 'That went badly.' })
+    } else if (need === 'need') {
+      lines.push({ ingredient, kind: 'good', piece, text: card ? 'Needed, and done well.' : 'Needed, and in your own words.' })
+    } else {
+      lines.push({ ingredient, kind: 'bonus', piece, text: 'Not essential here, but a nice touch.' })
     }
   }
   const problems = lines.filter((line) => ['missing', 'trap', 'wrong'].includes(line.kind)).length
   const bonus = lines.filter((line) => line.kind === 'bonus').length * BONUS_POINTS
-  return { lines, problems, bonus, grade: on.length === 0 ? 0 : Math.max(0, 3 - problems) }
+  const nothing = INGREDIENTS.every((ingredient) => !pieceText(build, pieces[ingredient]))
+  return { lines, problems, bonus, grade: nothing ? 0 : Math.max(0, 3 - problems) }
 }
 
 export function grade(game: Game, build: number): number {
   const state = game.builds[build]!
-  return state.done ? outcome(build, state.played).grade : 0
+  return state.done ? outcome(build, state.pieces).grade : 0
 }
 
 export function material(game: Game, build: number): Material {
@@ -218,7 +265,7 @@ export function crossing(game: Game): Crossing {
   const weakest = Math.min(...grades)
   const across = BABIES.map((baby) => baby.weight <= weakest)
   const saved = across.filter(Boolean).length
-  const bonus = game.builds.reduce((total, state, index) => total + (state.done ? outcome(index, state.played).bonus : 0), 0)
+  const bonus = game.builds.reduce((total, state, index) => total + (state.done ? outcome(index, state.pieces).bonus : 0), 0)
   const hintCost = game.builds.filter((state) => state.hint).length * HINT_COST
   return {
     weakest,

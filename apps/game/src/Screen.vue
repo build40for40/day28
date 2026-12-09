@@ -15,7 +15,7 @@ import {
   MISSION,
   WIN_AT,
 } from './game/content'
-import { crossing, current, material, outcome, owner, slots } from './game/engine'
+import { crossing, current, maker, material, outcome, pieceText } from './game/engine'
 import { countdown, storage, useRoom } from './room'
 
 const props = defineProps<{ code: string }>()
@@ -30,16 +30,18 @@ const joinAt = `${location.host}${import.meta.env.BASE_URL}`.replace(/\/$/, '')
 
 const host = (action: 'start' | 'next' | 'hint') => send('host', { hostKey, do: action })
 
-/** The cards on the plank, with who played each one. */
-const onPlank = computed(() => {
-  if (!game.value || !build.value || !state.value) return []
-  return state.value.played.map((id) => {
-    const card = build.value!.cards.find((candidate) => candidate.id === id)!
-    return { ...card, by: owner(game.value!, game.value!.build, id)?.name ?? 'Somebody' }
-  })
+/** The build so far: one row per ingredient, with who is making it and what they put in. */
+const rows = computed(() => {
+  if (!game.value || !state.value) return []
+  const index = game.value.build
+  return INGREDIENTS.map((ingredient) => ({
+    ingredient,
+    by: maker(game.value!, index, ingredient)?.name ?? 'Somebody',
+    text: pieceText(index, state.value!.pieces[ingredient]),
+    own: !!state.value!.pieces[ingredient]?.own?.trim(),
+  }))
 })
-const room = computed(() => (game.value ? slots(game.value.build) : 0))
-const ran = computed(() => (game.value && state.value ? outcome(game.value.build, state.value.played) : null))
+const ran = computed(() => (game.value && state.value ? outcome(game.value.build, state.value.pieces) : null))
 /** How many columns of the matrix the team has earned so far. */
 const columns = computed(() => {
   if (!game.value) return 0
@@ -62,9 +64,11 @@ const nextLabel = computed(() => {
     case 'mission':
       return 'We get it. Start round 1'
     case 'learn':
-      return 'Deal the cards'
-    case 'build':
-      return 'Run it'
+      return 'Start the solo'
+    case 'solo':
+      return 'Show everyone the build'
+    case 'collab':
+      return 'Lock it and run it'
     case 'result':
       return game.value.build < BUILDS.length - 1 ? 'Next round' : 'Send the babies across'
     case 'crossing':
@@ -136,31 +140,54 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
         </ul>
       </section>
 
-      <section v-else-if="game.phase === 'build'" class="panel stack">
-        <h3>Round {{ game.build + 1 }} of {{ BUILDS.length }}. Build it</h3>
+      <section v-else-if="game.phase === 'solo'" class="panel stack">
+        <h3>Round {{ game.build + 1 }} of {{ BUILDS.length }}. Solo: make your piece</h3>
         <h1 class="quote">{{ build.claim }}</h1>
         <p><strong>Tonight's job:</strong> {{ build.job }}</p>
         <p class="muted">
-          Tap cards on your phone to put them on the plank. Tap again to take them back. Watch for traps, and for ingredients
-          this thing can't use.
+          Everyone makes their own ingredients on their phone, in secret. Pick a card, write your own line, or leave it out if
+          this thing can't use it.
         </p>
-        <h3>On the plank ({{ onPlank.length }} of {{ room }} slots)</h3>
         <ul class="played">
-          <li v-for="card in onPlank" :key="card.id">
-            <span :class="['tag', card.ingredient]">{{ INGREDIENT_INFO[card.ingredient].name }}</span>
-            <strong>{{ card.text }}</strong>
-            <span class="muted small">{{ card.by }}</span>
+          <li v-for="row in rows" :key="row.ingredient">
+            <span :class="['tag', row.ingredient]">{{ INGREDIENT_INFO[row.ingredient].name }}</span>
+            <strong>{{ row.by }}</strong>
+            <span :class="row.text ? 'done' : 'muted'">{{ row.text ? 'has made it' : 'nothing yet' }}</span>
           </li>
-          <li v-for="n in Math.max(0, room - onPlank.length)" :key="`empty-${n}`" class="empty">An empty slot</li>
         </ul>
-        <p v-if="state.hint" class="hint">
-          <strong>The recipe (cost {{ HINT_COST }} points):</strong> this needs
-          <span v-for="key in needed" :key="key" :class="['tag', key]">{{ INGREDIENT_INFO[key].name }}</span>
+      </section>
+
+      <section v-else-if="game.phase === 'collab'" class="panel stack">
+        <h3>Round {{ game.build + 1 }} of {{ BUILDS.length }}. Together: this is what you built</h3>
+        <h1 class="quote">{{ build.claim }}</h1>
+        <p><strong>Tonight's job:</strong> {{ build.job }}</p>
+        <p class="muted">
+          Read it as Tinsel would. Is anything vague? Is anything in here that this thing can't use? Whoever made a piece can
+          still change it or take it out on their phone.
         </p>
+        <ul class="played">
+          <li v-for="row in rows" :key="row.ingredient" :class="{ out: !row.text }">
+            <span :class="['tag', row.ingredient]">{{ INGREDIENT_INFO[row.ingredient].name }}</span>
+            <strong v-if="row.text">{{ row.text }}</strong>
+            <span v-else class="muted">Left out</span>
+            <span class="muted small">{{ row.by }}{{ row.own ? ', own words' : '' }}</span>
+          </li>
+        </ul>
+      </section>
+
+      <section v-else-if="game.phase === 'running'" class="panel stack">
+        <h3>Round {{ game.build + 1 }} of {{ BUILDS.length }}. Running it</h3>
+        <h1>Tinsel is doing the job with exactly what you gave it.</h1>
+        <p class="muted">Nothing more and nothing less. Hold on to something.</p>
       </section>
 
       <section v-else-if="game.phase === 'result' && ran" class="panel stack">
         <h3>Round {{ game.build + 1 }} of {{ BUILDS.length }}. Tinsel ran it</h3>
+        <template v-if="state.run">
+          <h3>What Tinsel did with it</h3>
+          <pre class="output">{{ state.run.text }}</pre>
+        </template>
+        <p v-else class="muted small">Tinsel's line was busy, so here is what the build says on its own.</p>
         <h1>
           {{ MATERIAL_NAMES[material(game, game.build)] }}.
           <span :class="['chip', material(game, game.build)]">{{ ran.grade }} of 3</span>
@@ -170,11 +197,11 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
             <span :class="line.kind === 'good' || line.kind === 'bonus' ? 'done' : 'error'">{{ MARK[line.kind] }}</span>
             <span :class="['tag', line.ingredient]">{{ INGREDIENT_INFO[line.ingredient].name }}</span>
             <span>
-              <strong v-if="line.card">{{ line.card }}. </strong>{{ line.text }}
+              <strong v-if="line.piece">{{ line.piece }}. </strong>{{ line.text }}
             </span>
           </li>
         </ul>
-        <p v-if="!state.played.length" class="muted">Nothing was on the plank, so nothing got built.</p>
+        <p v-if="!Object.keys(state.pieces).length" class="muted">Nobody made anything, so nothing got built.</p>
         <p class="lesson"><strong>{{ build.name }}:</strong> {{ build.lesson }}</p>
       </section>
 
@@ -214,17 +241,22 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
         </div>
       </section>
 
-      <section v-if="columns > 0 && game.phase !== 'build' && game.phase !== 'learn'" class="panel stack">
+      <section v-if="columns > 0 && ['result', 'crossing', 'card'].includes(game.phase)" class="panel stack">
         <h3>The recipe matrix{{ columns < BUILDS.length ? `, ${columns} of ${BUILDS.length} so far` : '' }}</h3>
         <Matrix :columns="columns" />
       </section>
+
+      <p v-if="state.hint && ['solo', 'collab'].includes(game.phase)" class="panel hint">
+        <strong>The recipe (cost {{ HINT_COST }} points):</strong> this needs
+        <span v-for="key in needed" :key="key" :class="['tag', key]">{{ INGREDIENT_INFO[key].name }}</span>
+      </p>
 
       <footer v-if="hostKey" class="row controls">
         <button v-if="game.phase === 'lobby'" class="go" :disabled="!game.players.length" @click="host('start')">
           Start the game
         </button>
         <button v-if="nextLabel" class="go" @click="host('next')">{{ nextLabel }}</button>
-        <button v-if="game.phase === 'build' && !state.hint" @click="host('hint')">
+        <button v-if="['solo', 'collab'].includes(game.phase) && !state.hint" @click="host('hint')">
           Show the recipe (costs {{ HINT_COST }} points)
         </button>
       </footer>
@@ -283,6 +315,20 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
 }
 .played li {
   grid-template-columns: 8.5rem minmax(0, 1fr) auto;
+}
+.played li.out {
+  opacity: 0.6;
+}
+.output {
+  margin: 0;
+  padding: 14px 16px;
+  white-space: pre-wrap;
+  font: inherit;
+  font-size: 1.15rem;
+  color: var(--text);
+  background: var(--tile);
+  border-left: 4px solid var(--action);
+  border-radius: 8px;
 }
 .played li.empty {
   grid-template-columns: minmax(0, 1fr);

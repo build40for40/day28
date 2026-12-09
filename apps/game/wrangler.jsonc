@@ -9,6 +9,8 @@
     "run_worker_first": ["/day28/play/api/*"]
   },
   // Without it the planks are judged by the rule book in src/game/rules-judge.ts.
+  // Secret, set by the deploy workflow and in .dev.vars locally: ANTHROPIC_API_KEY.
+  // Without it Tinsel cannot run a build for real, and the screen shows what the cards say instead.
   "durable_objects": {
     "bindings": [{ "name": "ROOM", "class_name": "Room" }]
   },

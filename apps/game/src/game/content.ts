@@ -56,9 +56,9 @@ export const BRIEFING = [
 
 export const HOW_A_ROUND_WORKS = [
   'The screen shows something people say at work, like "I built an agent", and what it means.',
-  'Your phone holds secret cards. Each card is one ingredient. Some are good and some are traps.',
-  'Talk, then tap the cards that thing really needs onto the plank. Nobody types.',
-  'Tinsel runs the job with exactly what you gave it, and the plank gets built.',
+  'Solo: you make your own ingredients on your phone. Pick a card, write your own line, or leave it out.',
+  'Together: everything lands on the big screen as one build. Fix it out loud before the clock runs out.',
+  'Tinsel runs the job for real with exactly what you built, and the plank gets made.',
 ]
 
 /** A cell of the matrix: does this thing need this ingredient? */
@@ -254,3 +254,16 @@ export const BABIES: Baby[] = [
 ]
 
 export const WIN_AT = 7
+
+/** A line a player writes themselves can be this long. */
+export const OWN_LIMIT = 140
+
+/** What Tinsel hands back when it runs each build for real, one entry per build. */
+export const RUN_SHOWS = [
+  'the gift tag itself, exactly as Tinsel wrote it',
+  'what the present looks like when Tinsel has wrapped it, in two short lines',
+  'what Tinsel sees and says when it looks one child up, in two or three short lines',
+  "Tinsel's delivery log for the street, in three or four short lines",
+  'a short phone call, three or four lines, each starting "Caller:" or "Tinsel:"',
+  "the head elf's report on the night, in three or four short lines",
+]
