@@ -207,11 +207,11 @@ describe('the bridge', () => {
     expect(recipePlanks(AGENT)).toEqual([...INGREDIENTS])
   })
 
-  it('is metal for good pieces, straw for a trap, a hole for a missing piece and wood where it only helps', () => {
+  it('is metal for good pieces, wood for a trap, a hole for a missing piece and metal where a helper is left out', () => {
     const grades = (pieces: Partial<Record<Ingredient, Piece>>) => planks(PROMPT, pieces).map((plank) => plank.material)
     expect(grades(best(PROMPT))).toEqual(['metal', 'metal', 'metal', 'metal'])
-    expect(grades({ model: { card: 'p-model-trap' }, instructions: { card: 'p-inst' } })).toEqual(['straw', 'metal', 'wood', 'wood'])
-    expect(grades({ model: { card: 'p-model' } })).toEqual(['metal', 'hole', 'wood', 'wood'])
+    expect(grades({ model: { card: 'p-model-trap' }, instructions: { card: 'p-inst' } })).toEqual(['wood', 'metal', 'metal', 'metal'])
+    expect(grades({ model: { card: 'p-model' } })).toEqual(['metal', 'hole', 'metal', 'metal'])
   })
 
   it('drops every plank one material for each piece this thing cannot use', () => {
@@ -263,14 +263,13 @@ describe('the crossing', () => {
     expect(result.score).toBe(-HINT_COST)
   })
 
-  it('wins with wood where an ingredient only helps, and counts the bonus', () => {
+  it('gets everyone across without the ingredients that only help, and counts the bonus for the ones that are there', () => {
     const game = ready(2)
     playRound(game, { model: { card: 'p-model' }, instructions: { card: 'p-inst' }, knowledge: { card: 'p-know' } })
     const result = crossing(game)
-    expect(result.weakestPlank).toBe('evals')
-    expect(result.saved).toBe(8)
+    expect(result.saved).toBe(10)
     expect(result.won).toBe(true)
-    expect(result.score).toBe(80 + result.bonus)
+    expect(result.score).toBe(100 + result.bonus)
     expect(result.bonus).toBeGreaterThan(0)
   })
 })

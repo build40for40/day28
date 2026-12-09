@@ -288,8 +288,8 @@ export interface Plank {
 }
 
 /**
- * The bridge Tinsel's build makes, one plank per ingredient in the recipe. A good piece is metal, a trap straw,
- * a missing piece a hole (wood where the ingredient only helps). Each piece for an ingredient this thing can't use
+ * The bridge Tinsel's build makes, one plank per ingredient in the recipe. A good piece is metal, a trap wood,
+ * a missing piece a hole. An ingredient that only helps is metal when left out: it earns a bonus when it is there. Each piece for an ingredient this thing can't use
  * confuses Tinsel and drops every plank one material.
  */
 export function planks(build: number, pieces: Partial<Record<Ingredient, Piece>>): Plank[] {
@@ -298,7 +298,7 @@ export function planks(build: number, pieces: Partial<Record<Ingredient, Piece>>
   const nothing = INGREDIENTS.every((ingredient) => !pieceText(build, pieces[ingredient]))
   return recipePlanks(build).map((ingredient) => {
     const kind = lines.find((line) => line.ingredient === ingredient)?.kind
-    const base = nothing ? 0 : kind === 'good' || kind === 'bonus' ? 3 : kind === 'trap' ? 1 : kind === 'missing' ? 0 : 2
+    const base = nothing ? 0 : kind === 'good' || kind === 'bonus' ? 3 : kind === 'trap' ? 2 : kind === 'missing' ? 0 : 3
     const grade = Math.max(0, base - wrong)
     return { ingredient, grade, material: MATERIALS[grade]! }
   })

@@ -38,9 +38,9 @@ Each ingredient in the recipe is a plank.
 | What went in for that ingredient | Plank |
 | --- | --- |
 | A good piece: the right card, or a line of your own | Metal |
-| A trap: the right ingredient done badly ("Do something nice", "Santa's credit card, no limit") | Straw |
+| A trap: the right ingredient done badly ("Do something nice", "Santa's credit card, no limit") | Wood |
 | Nothing, for an ingredient it needs | A hole |
-| Nothing, for an ingredient it is only helped by | Wood |
+| Nothing, for an ingredient it is only helped by | Metal, with no bonus |
 
 Each piece for an ingredient the thing can't use (a loop on a prompt, tools on a prompt) confuses Tinsel and drops every plank one material.
 
