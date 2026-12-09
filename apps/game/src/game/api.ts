@@ -1,7 +1,7 @@
 /** One room's API as a pure function, so the Durable Object and the fake dev server behave the same. */
 
 import { INGREDIENTS } from './content'
-import { RUN_TIMEOUT_MS, RuleError, applyRun, choose, createGame, join, next, setPiece, start, takeHint, tick } from './engine'
+import { RUN_TIMEOUT_MS, RuleError, applyRun, choose, createGame, join, next, setPiece, start, submit, takeHint, tick } from './engine'
 import type { Game } from './engine'
 
 export interface Room {
@@ -33,7 +33,7 @@ type Body = Record<string, unknown>
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
 
 /**
- * `action` is the last part of the path: "" to read, or create, join, host or piece.
+ * `action` is the last part of the path: "" to read, or create, join, host, piece or ready.
  * Host actions are pick (with `which`, a BUILDS index or "draw"), start, next and hint.
  * `fresh` supplies the code and host key for a room that's about to be created.
  */
@@ -85,6 +85,8 @@ export function handleRoom(
       if (!ingredient) return fail(400, "That isn't one of the six ingredients.")
       const piece = body.own || body.card ? { own: text(body.own), card: text(body.card) } : null
       setPiece(game, text(body.playerId), ingredient, piece)
+    } else if (action === 'ready') {
+      submit(game, text(body.playerId), now)
     } else {
       return fail(404, 'Not found.')
     }
