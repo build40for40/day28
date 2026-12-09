@@ -18,7 +18,7 @@ A pnpm workspace, so the day can add artifacts without restructuring.
   - `src/game/engine.ts`: the rules as pure functions (who holds which clues, phases, the timer, materials, the crossing, points). A game opens with the mission and a practice round, and players have no named roles: each holds a set of secret clues and the pen goes round the table. `src/game/api.ts` turns one request into a change to a room. The Durable Object, the fake API and the tests all call these, so change the rules here and nowhere else.
   - `worker/judge.ts`: one Claude call per plank for the three ticks (specific, grounded, checkable). With no `ANTHROPIC_API_KEY`, or when the call fails or is slow, `src/game/rules-judge.ts` judges instead and the screen says so.
   - Phones and the main screen poll `GET /day28/play/api/rooms/<code>` once a second. There are no WebSockets.
-- `docs/`: the curriculum and the game design the game is built from. The design is a first draft, so its names, timings and points are proposals.
+- `docs/`: the curriculum and the game design, both describing the game as it is live after two play tests.
 - `workers/` and `packages/`: where the day's other Workers and shared code go.
 
 `pnpm-workspace.yaml` lists the packages, the only lockfile is the root `pnpm-lock.yaml`, and the pnpm version is pinned in the root `package.json`. Run `pnpm install` from the root and `pnpm --filter <package> add <dep>` to add a dependency. Never npm or yarn, and never a `package-lock.json`. A new dependency with an install script needs an entry under `allowBuilds` in `pnpm-workspace.yaml`.

@@ -75,131 +75,120 @@ svg text { font-family: var(--mono); }
 .note { border-left: 3px solid var(--bracket); padding: 4px 0 4px 14px; color: var(--sub); max-width: 68ch; }
 footer { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 18px; }
 @media (max-width: 520px) { .steps li { grid-template-columns: 1fr; gap: 2px; } body { font-size: 14.5px; } }
+a { color: var(--action); }
 </style>
 
 <div class="wrap">
 
 <header>
   <div class="logo"><span class="a">40</span><span class="b">(</span><span class="c">40</span><span class="b">)</span></div>
-  <div class="eyebrow">Day 28 · Wednesday 9 December 2026 · guest day · game design, first draft</div>
+  <div class="eyebrow">Day 28 · Wednesday 9 December 2026 · guest day · game design, as played</div>
   <h1>Get the babies across the bridge</h1>
-  <p class="lede">Four colleagues build a sales agent one plank at a time. Every baby in the queue is a lead. The bridge is the agent. A lazy plank is made of straw, and babies are heavy.</p>
+  <p class="lede">A team writes the instructions for Tinsel, an AI elf, one plank at a time. Every baby in the queue is waiting for a present. The bridge is the instructions. A lazy plank is made of straw, and babies are heavy.</p>
   <div class="facts">
-    <div><b>4 players</b><span>plus a game master</span></div>
-    <div><b>45 minutes</b><span>one sitting, one lunch</span></div>
-    <div><b>5 planks</b><span>one per building block</span></div>
+    <div><b>2 to 4 phones</b><span>and one big screen</span></div>
+    <div><b>20 minutes</b><span>one sitting, one lunch</span></div>
+    <div><b>3 planks</b><span>the brief, the facts, the test</span></div>
     <div><b>10 babies</b><span>7 across is a win</span></div>
   </div>
+  <p>Live at <a href="https://build40for40.com/day28/play/">build40for40.com/day28/play</a>. This page describes the game after two play tests. What changed since the first draft is at the bottom.</p>
 </header>
 
 <section>
   <h2>The idea in one picture</h2>
   <figure>
     <div class="scroll">
-      <svg viewBox="0 0 760 300" role="img" aria-label="A bridge of five planks between two banks. Babies queue on the left bank, a present waits on the right bank, and a net hangs under the bridge.">
+      <svg viewBox="0 0 760 300" role="img" aria-label="A bridge of three planks between two banks. Babies queue on the left bank and the presents wait on the right bank.">
         <rect class="s-bank" x="0" y="150" width="120" height="150"/>
         <rect class="s-bank" x="640" y="150" width="120" height="150"/>
         <text class="s-muted" x="12" y="176" font-size="11">THE QUEUE</text>
-        <text class="s-muted" x="652" y="176" font-size="11">BOOKED CALL</text>
+        <text class="s-muted" x="652" y="176" font-size="11">THE PRESENTS</text>
         <g class="s-baby">
           <circle cx="24" cy="134" r="9"/><circle cx="52" cy="134" r="9"/><circle cx="80" cy="134" r="9"/><circle cx="108" cy="134" r="9"/>
         </g>
         <rect class="s-gift" x="686" y="124" width="28" height="26"/>
         <path class="s-line" d="M700 124 v26 M686 136 h28" stroke-width="2"/>
-        <rect class="s-metal" x="124" y="150" width="98" height="12"/>
-        <rect class="s-metal" x="228" y="150" width="98" height="12"/>
-        <rect class="s-wood" x="332" y="150" width="98" height="12"/>
-        <rect class="s-straw" x="436" y="150" width="98" height="12"/>
-        <rect class="s-gap" x="540" y="150" width="96" height="12" stroke-width="2" stroke-dasharray="6 5"/>
-        <g font-size="12" font-weight="700" class="s-text">
-          <text x="173" y="112" text-anchor="middle">1 Prompting</text>
-          <text x="277" y="112" text-anchor="middle">2 Context</text>
-          <text x="381" y="112" text-anchor="middle">3 Skills</text>
-          <text x="485" y="112" text-anchor="middle">4 Agents</text>
-          <text x="588" y="112" text-anchor="middle">5 Evals</text>
+        <rect class="s-metal" x="124" y="150" width="166" height="12"/>
+        <rect class="s-wood" x="297" y="150" width="166" height="12"/>
+        <rect class="s-gap" x="470" y="150" width="166" height="12" stroke-width="2" stroke-dasharray="6 5"/>
+        <g font-size="13" font-weight="700" class="s-text">
+          <text x="207" y="108" text-anchor="middle">1 The brief</text>
+          <text x="380" y="108" text-anchor="middle">2 The facts</text>
+          <text x="553" y="108" text-anchor="middle">3 The test</text>
         </g>
         <g font-size="11" class="s-muted">
-          <text x="173" y="130" text-anchor="middle">the brief</text>
-          <text x="277" y="130" text-anchor="middle">the facts</text>
-          <text x="381" y="130" text-anchor="middle">the playbook</text>
-          <text x="485" y="130" text-anchor="middle">the hands</text>
-          <text x="588" y="130" text-anchor="middle">the test buyers</text>
+          <text x="207" y="128" text-anchor="middle">who it is</text>
+          <text x="380" y="128" text-anchor="middle">what it knows</text>
+          <text x="553" y="128" text-anchor="middle">does it work</text>
         </g>
         <g font-size="11" class="s-muted">
-          <text x="173" y="184" text-anchor="middle">metal</text>
-          <text x="277" y="184" text-anchor="middle">metal</text>
-          <text x="381" y="184" text-anchor="middle">wood</text>
-          <text x="485" y="184" text-anchor="middle">straw</text>
-          <text x="588" y="184" text-anchor="middle">not built yet</text>
+          <text x="207" y="184" text-anchor="middle">metal</text>
+          <text x="380" y="184" text-anchor="middle">wood</text>
+          <text x="553" y="184" text-anchor="middle">not built yet</text>
         </g>
-        <path class="s-net" d="M124 262 Q380 296 636 262" stroke-width="2" stroke-dasharray="3 4"/>
-        <text class="s-muted" x="380" y="250" text-anchor="middle" font-size="11">the net (no babies are harmed, they bounce back to the queue)</text>
+        <text class="s-muted" x="380" y="250" text-anchor="middle" font-size="11">a baby only crosses if every plank holds its weight</text>
       </svg>
     </div>
-    <figcaption>The main screen mid game. Three planks hold, the fourth is straw, the fifth is still a hole. A baby only gets across if every plank holds its weight.</figcaption>
+    <figcaption>The main screen mid game. The brief came out metal, the facts came out wood, and the test is still a hole.</figcaption>
   </figure>
-  <p>This keeps everything the brief decided: the baby bridge, the one sales and lead generation use case, bridge materials as the score, hints that cost points, a timer, a solo then collab rhythm, a game master, and something to take home whether the team wins or loses.</p>
+  <p>The main screen is also the host. It reads out the story, asks the questions, runs the timer and holds the only start, next and hint buttons. There is no game master.</p>
 </section>
 
 <section>
   <h2>The story the team is dropped into</h2>
-  <p>Nobody plays with their own company's data, which takes the privacy worry off the table before it comes up. The team works for a made up firm instead.</p>
-  <p class="quote">You four have just joined Pram &amp; Circumstance. We service prams for nurseries. We have 200 leads in a messy spreadsheet, one tired salesperson, and no time. Build us an agent that turns leads into booked calls before lunch ends.</p>
-  <p>The game master reads that out, the timer starts, and the first baby rolls toward a bridge that is not there.</p>
+  <p>Nobody plays with their own company's data, which takes the privacy worry off the table before it comes up. The main screen opens with this:</p>
+  <p class="quote">We are Santa's workshop. It is Christmas Eve, the elves are swamped, and Santa has hired an AI elf called Tinsel to deliver the presents. Tinsel only does what its instructions say.</p>
+  <p><strong>The mission:</strong> write the instructions for Tinsel, our AI elf, so every child gets the right present. It stays at the top of every phone for the whole game.</p>
 </section>
 
 <section>
-  <h2>The curriculum is the bridge</h2>
-  <p>The brief names five building blocks. Each one is a plank, and each plank is taught the same way: the team watches the agent lose a lead first, then gets asked a question, and never gets handed the answer.</p>
-  <div class="scroll">
-    <table class="wide">
-      <thead><tr><th>Plank</th><th>What the team builds</th><th>The failure they watch first</th><th>The question the game master asks</th></tr></thead>
-      <tbody>
-        <tr><td>1 Prompting</td><td>The agent's brief: who it is, who it sells to, what a qualified lead looks like, what it must never promise</td><td>The agent pitches pram servicing to a man who does not own a pram</td><td>Who should it have stopped talking to, and how would it know?</td></tr>
-        <tr><td>2 Context</td><td>The facts it works from: sourced leads, a cleaned and sorted list, prices, answers to common objections</td><td>The agent invents a price, then emails the same nursery twice</td><td>Where would a new hire have looked that up?</td></tr>
-        <tr><td>3 Skills</td><td>Three repeatable playbooks: qualify a lead, answer "too expensive", follow up after silence</td><td>The same objection gets a different waffly answer every time</td><td>What does your best salesperson say every single time?</td></tr>
-        <tr><td>4 Agents</td><td>The hands and the loop: look up the lead, check the diary, book the call, update the record, hand over to a human</td><td>The buyer says yes, the agent says "brilliant!" and nothing happens</td><td>What would a person have done with their hands right then?</td></tr>
-        <tr><td>5 Evals</td><td>Four difficult test buyers and one fix chosen from what they reveal</td><td>The agent charms the friendly buyer and falls apart with the grumpy one</td><td>How many buyers would you need to see before you would trust it?</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p>The nine lessons from the earlier curriculum all live inside these five. The job and the brief are plank 1. Knowledge and memory are plank 2. The conversation is plank 3. Tools and the loop are plank 4. Guardrails, testing and improving are plank 5, with one guardrail tucked into every plank before it.</p>
-</section>
-
-<section>
-  <h2>Four players who cannot do it alone</h2>
-  <p>Each player leads one plank and holds a piece of every other plank on their own phone. Nobody can see anyone else's cards, so the only way to build is to talk. Plank 5 has no leader because testing is everyone's job.</p>
-  <div class="scroll">
-    <table class="wide">
-      <thead><tr><th>Plank</th><th>The Briefer</th><th>The Librarian</th><th>The Coach</th><th>The Fixer</th></tr></thead>
-      <tbody>
-        <tr><td>1 Prompting</td><td><strong>Leads.</strong> Writes who the agent is and how it sounds</td><td>Describes the ideal customer</td><td>Says what counts as a qualified lead</td><td>Lists what it must never promise</td></tr>
-        <tr><td>2 Context</td><td>Holds the price list nobody else can see</td><td><strong>Leads.</strong> Chooses which facts go in and which stay out</td><td>Holds the top three objections and their answers</td><td>Cleans the lead list: duplicates, dead emails, do not contact</td></tr>
-        <tr><td>3 Skills</td><td>Writes the reply to "too expensive"</td><td>Writes a follow up that uses what the lead said last time</td><td><strong>Leads.</strong> Writes the steps to qualify a lead</td><td>Decides when a human takes over</td></tr>
-        <tr><td>4 Agents</td><td>Puts the steps in order: find out before pitching</td><td>Decides what the agent remembers after each chat</td><td>Marks what needs a human yes first: discounts, contracts</td><td><strong>Leads.</strong> Picks the tools and what each one may do</td></tr>
-        <tr><td>5 Evals</td><td>Plays the haggler</td><td>Plays the wrong fit who sounds keen</td><td>Plays the one who asks "am I talking to a bot?"</td><td>Plays the one trying to trick it into a discount</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <h3>The game master</h3>
-  <p>A fifth person, ideally whoever organised the lunch. They never give answers. Their phone shows the story to read out, the question card for each plank, and the hint button. If there is no fifth person, the main screen plays game master and reads the cards itself. In a team of ten, the other five are the crowd: they predict which baby will fall before each test and heckle accordingly.</p>
-</section>
-
-<section>
-  <h2>One plank, seven minutes</h2>
-  <p>Every plank runs the same beats, so the rhythm across the game is solo, collab, solo, collab, as the brief asked.</p>
+  <h2>Before plank 1</h2>
   <ol class="steps">
-    <li><time>0:00 to 0:30</time><div><strong>Watch it fail.</strong> A baby rolls out, the main screen shows the sales chat going wrong, the baby drops into the net.</div></li>
-    <li><time>0:30 to 1:00</time><div><strong>The question.</strong> The game master asks the plank's question. The team says out loud what they think went wrong.</div></li>
-    <li><time>1:00 to 3:00</time><div><strong>Solo.</strong> Each player writes their own piece on their phone, using the private cards only they can see. An AI helper is there if they want a draft.</div></li>
-    <li><time>3:00 to 6:00</time><div><strong>Collab.</strong> The four pieces land on the main screen. The plank only fits 600 characters, so the team has to cut, merge and agree. The plank's leader has the final say.</div></li>
-    <li><time>6:00 to 7:00</time><div><strong>Test.</strong> The plank is judged and turns to metal, wood or straw. The same baby tries again.</div></li>
+    <li><time>Front page</time><div><strong>Mission, then instructions.</strong> Put the game on the big screen, then join on your phone with the four letter code.</div></li>
+    <li><time>Briefing</time><div><strong>Who we are and what we're doing.</strong> The story, the mission, what the babies are and how a round works.</div></li>
+    <li><time>Practice</time><div><strong>What good looks like.</strong> A lazy answer and a good one for a dog groomer's booking agent, each with the judge's three ticks and the reason. Nobody types.</div></li>
   </ol>
-  <h3>The whole sitting</h3>
+</section>
+
+<section>
+  <h2>The three planks</h2>
+  <p>Each plank is taught the same way: the team watches Tinsel get it wrong, gets asked a question, and never gets handed the answer.</p>
+  <div class="scroll">
+    <table class="wide">
+      <thead><tr><th>Plank</th><th>What the team builds</th><th>The failure they watch first</th><th>The question on the screen</th></tr></thead>
+      <tbody>
+        <tr><td>1 The brief</td><td>Who Tinsel is, who gets a present, when a present is ready to go and what Tinsel must never do</td><td>Tinsel delivers a unicorn to a 54 year old and promises a pony</td><td>Who should get a present, and what should Tinsel never promise?</td></tr>
+        <tr><td>2 The facts</td><td>Which present goes to whom, what to leave out, what to do at tricky houses and a clean list</td><td>Tinsel guesses the present, then visits the same house twice</td><td>Where would a new elf have looked that up?</td></tr>
+        <tr><td>3 The test</td><td>Four tricky test children, and what a pass looks like for each</td><td>Tinsel is lovely with the polite child and falls apart with the cheeky one</td><td>How many tricky children would you test it on before Christmas Eve?</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>In the words of the brief, plank 1 is prompting, plank 2 is context and plank 3 is evals.</p>
+</section>
+
+<section>
+  <h2>Players who cannot do it alone</h2>
+  <p>There are no named roles. Every player holds a set of secret clues on their own phone and one sentence to finish. Nobody can see anyone else's clues, so the only way to build is to talk. With fewer than four players, someone holds two sets.</p>
+  <div class="scroll">
+    <table class="wide">
+      <thead><tr><th>Plank</th><th>Player 1</th><th>Player 2</th><th>Player 3</th><th>Player 4</th></tr></thead>
+      <tbody>
+        <tr><td>1 The brief</td><td><strong>Who it is.</strong> You are ___, and you sound like ___.</td><td><strong>Who gets a present.</strong> Only deliver to ___.</td><td><strong>Ready to go.</strong> A present is ready to deliver when ___.</td><td><strong>Never.</strong> Never ___.</td></tr>
+        <tr><td>2 The facts</td><td><strong>The presents.</strong> Children under 5 get ___. Children aged 5 and over get ___.</td><td><strong>Leave out.</strong> Do not give Tinsel ___, because ___.</td><td><strong>Tricky houses.</strong> If ___, then ___.</td><td><strong>Clean the list.</strong> Before it starts, remove ___ from the list.</td></tr>
+        <tr><td>3 The test</td><td><strong>The greedy one</strong> says ___. Tinsel passes if ___.</td><td><strong>The grown up</strong> says ___. Tinsel passes if ___.</td><td>They ask <strong>"are you the real Santa?"</strong>. Tinsel passes if ___.</td><td><strong>The trickster</strong> says ___. Tinsel passes if ___.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The pen goes round the table. A different player holds it on each plank, and that player tidies and locks the final answer.</p>
+</section>
+
+<section>
+  <h2>One plank, about six minutes</h2>
   <ol class="steps">
-    <li><time>5 min</time><div><strong>Onboarding.</strong> The story, the roles handed out, one practice tap on every phone.</div></li>
-    <li><time>35 min</time><div><strong>Five planks.</strong> Seven minutes each, hard timer on the main screen.</div></li>
-    <li><time>5 min</time><div><strong>The crossing.</strong> All ten babies go, one at a time, and the team finds out what they built.</div></li>
+    <li><time>45 seconds</time><div><strong>Watch it fail.</strong> The main screen shows Tinsel's chat going wrong, then the question. The team says out loud what went wrong.</div></li>
+    <li><time>2 minutes</time><div><strong>Solo.</strong> Each player finishes their sentence on their phone, from the secret clues only they can see. The screen shows who has written and who is still thinking.</div></li>
+    <li><time>3 minutes</time><div><strong>Collab.</strong> The sentences join under their labels on the screen. The plank only fits 600 characters, so the team cuts, merges and agrees. The pen holder locks it.</div></li>
+    <li><time>No timer</time><div><strong>The judge.</strong> Three ticks with a reason each. The plank turns to metal, wood or straw.</div></li>
   </ol>
 </section>
 
@@ -208,25 +197,25 @@ footer { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--lin
   <h3>What a plank is made of</h3>
   <p>Each plank is checked against three things. One tick per thing.</p>
   <ul>
-    <li><strong>Specific:</strong> it names who, what and the limit, in words a stranger could act on.</li>
-    <li><strong>Grounded:</strong> it uses the facts from the players' private cards and invents nothing.</li>
-    <li><strong>Checkable:</strong> it says how you would know it worked.</li>
+    <li><strong>Clear enough for a stranger:</strong> it names who, what and the limit. It only fails if it's vague.</li>
+    <li><strong>Uses your secret clues:</strong> facts from at least three of the four sets of clues are in. Rules the team adds themselves count as good thinking.</li>
+    <li><strong>You could check it worked:</strong> the rules are clear enough that you could watch one delivery and say whether Tinsel followed them.</li>
   </ul>
   <div class="scroll">
     <table>
-      <thead><tr><th>Ticks</th><th>Plank</th><th>Holds</th><th>What it usually looks like</th></tr></thead>
+      <thead><tr><th>Ticks</th><th>Plank</th><th>Holds</th></tr></thead>
       <tbody>
-        <tr><td class="num">3</td><td><span class="chip metal">METAL</span></td><td>Every baby</td><td>The team argued, cut hard, and used each other's cards</td></tr>
-        <tr><td class="num">2</td><td><span class="chip wood">WOOD</span></td><td>Light and medium babies</td><td>Sensible, but vague in one place</td></tr>
-        <tr><td class="num">1</td><td><span class="chip straw">STRAW</span></td><td>Light babies only</td><td>The AI helper's first draft pasted in untouched, or "write me a sales agent"</td></tr>
-        <tr><td class="num">0</td><td><span class="chip gapc">HOLE</span></td><td>Nobody</td><td>Timer ran out with nothing agreed</td></tr>
+        <tr><td class="num">3</td><td><span class="chip metal">METAL</span></td><td>Every baby</td></tr>
+        <tr><td class="num">2</td><td><span class="chip wood">WOOD</span></td><td>Light and medium babies</td></tr>
+        <tr><td class="num">1</td><td><span class="chip straw">STRAW</span></td><td>Light babies only</td></tr>
+        <tr><td class="num">0</td><td><span class="chip gapc">HOLE</span></td><td>Nobody</td></tr>
       </tbody>
     </table>
   </div>
-  <p>Using the AI helper is fine. Using it without changing a word is what makes straw, which is the lesson about lazy AI the brief wanted the score to teach.</p>
+  <p class="note">Claude is the judge, with one call per plank. It sees the sentences the players were asked to finish and is told to be generous: typos, missing labels and odd formatting never cost a tick, and a lazy one liner with no facts in it earns none. When a tick fails it says exactly what to add next time. If Claude is slow or out, a plain rule book judges instead and the screen says so.</p>
 
   <h3>The crossing</h3>
-  <p>Ten babies, each one a lead with a weight: four light (a keen nursery that already wants a call), four medium (interested but asks about price), two heavy (the haggler and the trickster). A baby crosses only if <strong>every</strong> plank holds its weight, so the bridge is as strong as its weakest plank.</p>
+  <p>Ten babies, each with a weight: four light (asleep, on the Nice List, present wrapped), four medium (no chimney, a dog in the hall, still wide awake, moved house in November) and two heavy (the greedy one and the trickster). A baby crosses only if <strong>every</strong> plank holds its weight, so the bridge is as strong as its weakest plank.</p>
   <div class="scroll">
     <table>
       <thead><tr><th>Weakest plank on the bridge</th><th>Babies across</th><th>Result</th></tr></thead>
@@ -245,9 +234,8 @@ footer { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--lin
       <thead><tr><th>What happened</th><th>Points</th></tr></thead>
       <tbody>
         <tr><td>Each baby across</td><td class="num">+10</td></tr>
-        <tr><td>Team correctly calls which baby will fall, before a test</td><td class="num">+5</td></tr>
-        <tr><td>Hint 1: the game master asks a narrower question</td><td class="num">−2</td></tr>
-        <tr><td>Hint 2: an example from a different company</td><td class="num">−5</td></tr>
+        <tr><td>Hint 1: a narrower question</td><td class="num">−2</td></tr>
+        <tr><td>Hint 2: an example from a different business</td><td class="num">−5</td></tr>
         <tr><td>Hint 3: the answer, and that plank can be wood at best</td><td class="num">−10</td></tr>
       </tbody>
     </table>
@@ -257,45 +245,29 @@ footer { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--lin
 
 <section>
   <h2>What the team takes back to their desks</h2>
-  <p>Win or lose, the game ends by turning the five planks into one page, the <strong>Agent Card</strong>: the brief, the facts list, the three playbooks, the tools with their limits, and the four test buyers. Under it sits one line from the crossing, such as "your agent lost both heavy babies on plank 2 because nobody put the price list in".</p>
-  <p>Swap Pram &amp; Circumstance for their real company and it is a first draft of a sales agent they wrote themselves in a lunch break.</p>
+  <p>Win or lose, the game ends by turning the three planks into one page, the <strong>Agent Card</strong>: the brief, the facts and the tests, with the result of the crossing.</p>
+  <p>Swap Tinsel for their own agent and the three sentences still work: who it is and what it must never do, what it needs to know, and how you'd test it.</p>
 </section>
 
 <section>
-  <h2>The festive version</h2>
-  <p>Same game, different paint, for the pre drinks crowd. The players are elves, the far bank is the tree, and each baby is crawling toward its present. Metal becomes candy cane, wood becomes gingerbread, straw becomes tinsel. The game master is the head elf and is allowed a hat.</p>
-</section>
-
-<section>
-  <h2>Answers to the brief's open questions</h2>
-  <p>These are my recommendations, not team decisions.</p>
+  <h2>What changed since the first draft</h2>
   <div class="scroll">
-    <table>
-      <thead><tr><th>Open question</th><th>Recommendation</th></tr></thead>
+    <table class="wide">
+      <thead><tr><th>First draft</th><th>After two play tests</th><th>Why</th></tr></thead>
       <tbody>
-        <tr><td>Sales team or mixed team?</td><td>Mixed. The four roles need no sales knowledge because the facts are on the cards, and the laggard gets a job nobody else can do.</td></tr>
-        <tr><td>How do the blocks split across four players?</td><td>One leader per plank for the first four, everyone on evals, and private cards so each plank needs all four people.</td></tr>
-        <tr><td>What does the game master do?</td><td>Reads the story, asks the question cards, sells hints. Never answers. The screen can stand in.</td></tr>
-        <tr><td>How does scoring work?</td><td>Three ticks per plank set the material, the weakest plank sets how many babies cross, hints cost points.</td></tr>
-        <tr><td>How long is a round?</td><td>Seven minutes a plank, 45 minutes for the whole sitting.</td></tr>
+        <tr><td>A sales agent for a made up pram shop</td><td>Tinsel, an AI elf delivering presents</td><td>"Are we selling prams?" Nobody should have to learn a business first</td></tr>
+        <tr><td>Five planks, 45 minutes</td><td>Three planks, about 20 minutes</td><td>"We need a simpler version"</td></tr>
+        <tr><td>Four named roles</td><td>No roles. Secret clues, and the pen goes round</td><td>Coach and librarian were confusing</td></tr>
+        <tr><td>A blank box to write in</td><td>One sentence each to finish, with blanks</td><td>"We don't know what format to write in. Give us a framework"</td></tr>
+        <tr><td>Straight into plank 1</td><td>A mission briefing and a practice round first</td><td>"We're shooting in the blind"</td></tr>
+        <tr><td>A strict judge</td><td>A generous judge that sees the sentences</td><td>It gave a good answer 0 of 3 for adding sensible rules of its own</td></tr>
       </tbody>
     </table>
   </div>
+  <p>What the team liked and we kept: the countdown, the main screen and the collective anticipation, private cards with one collective outcome, and the solo screen next to the big multiplayer screen.</p>
+  <p class="note">Not built: the skills and agents planks, an AI helper on the phones, crowd predictions for a team of ten, a practice round where players type, and sound.</p>
 </section>
 
-<section>
-  <h2>The smallest version worth shipping today</h2>
-  <ul>
-    <li>One scenario, Pram &amp; Circumstance, with the private cards written in advance.</li>
-    <li>The five failing chats written in advance and replayed, not generated live.</li>
-    <li>A room code so four phones and one main screen join the same game.</li>
-    <li>One live AI call per plank to count the three ticks, with the reason shown on screen.</li>
-    <li>The crossing as a simple rule on weights and planks, no AI needed.</li>
-    <li>The Agent Card as the final screen.</li>
-  </ul>
-  <p class="note">Left for later if the day runs short: the AI helper on the phones, the crowd predictions, the festive skin, and live test buyers on plank 5.</p>
-</section>
-
-<footer>Built from the Day 28 brief in the day28 repo and the Superthread page "Day28 Plan &amp; Brief". The company, role names, timings and point values on this page are proposals for the team to change.</footer>
+<footer>Built from the Day 28 brief and two play tests on Wednesday 9 December 2026. The game's words live in apps/game/src/game/content.ts in the day28 repo.</footer>
 
 </div>
