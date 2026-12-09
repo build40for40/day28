@@ -1,10 +1,10 @@
 # Day 28
 
-Day 28 of 40 for 40, built live on Twitch on Wednesday 9 December 2026, a guest day. The problem is "Teams stuck learning AI", from our guest. Work is tracked on the Superthread `day28` board.
+Day 28 of 40 for 40, built live on Twitch on Wednesday 9 December 2026, a guest day with Kiran, Business Transformation Leader. The problem is "Help teams learn AI". Work is tracked on the Superthread `day28` board.
 
 - **Form factor:** a one-shot multiplayer web game for four players around a shared screen.
 - **Live at:** https://build40for40.com/day28/, with the game at https://build40for40.com/day28/play/.
-- **Shipped:** closed out on the site as a guest day success (build40for40/site#163), titled "Teams stuck learning AI".
+- **Shipped:** closed out on the site as a guest day success (build40for40/site#163 and #165), titled "Help teams learn AI", with Kiran as the guest.
 - **Licence:** MIT (`LICENSE`).
 
 Shared 40 for 40 context, services and rules live in `../AGENTS.md`.
