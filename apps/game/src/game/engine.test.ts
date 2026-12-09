@@ -21,8 +21,7 @@ import {
   setPiece,
   start,
   takeHint,
-  tick,
-} from './engine'
+  tick, submit } from './engine'
 import type { Game, Piece } from './engine'
 
 const PROMPT = BUILDS.findIndex((build) => build.name === 'Prompt')
@@ -183,6 +182,31 @@ describe('what a build is made of', () => {
 
   it('makes nothing from nothing', () => {
     expect(outcome(3, {}).grade).toBe(0)
+  })
+})
+
+describe('finishing the solo early', () => {
+  it('moves on as soon as every player says they are done, and not before', () => {
+    const game = ready(2)
+    next(game, 0)
+    expect(game.phase).toBe('solo')
+    submit(game, 'p0', 5)
+    expect(game.phase).toBe('solo')
+    expect(() => submit(game, 'stranger', 5)).toThrow(RuleError)
+    submit(game, 'p1', 9)
+    expect(game.phase).toBe('collab')
+    expect(game.phaseStartedAt).toBe(9)
+    expect(() => submit(game, 'p0', 10)).toThrow(RuleError)
+  })
+
+  it('takes back your done when you change a piece', () => {
+    const game = ready(2)
+    next(game, 0)
+    const holder = maker(game, game.build, 'model')!.id
+    submit(game, holder, 1)
+    setPiece(game, holder, 'model', null)
+    submit(game, holder === 'p0' ? 'p1' : 'p0', 2)
+    expect(game.phase).toBe('solo')
   })
 })
 

@@ -39,23 +39,45 @@ watch(
   },
 )
 
+const timers = new Map<string, ReturnType<typeof setTimeout>>()
+/** Drops a line that was typed but not sent yet, so it cannot land on top of a later choice. */
+const stopTyping = (ingredient: Ingredient) => {
+  clearTimeout(timers.get(ingredient))
+  timers.delete(ingredient)
+}
 const pick = (ingredient: Ingredient, card: string) => {
   writing.value[ingredient] = false
+  stopTyping(ingredient)
   void send('piece', { playerId, ingredient, card })
 }
 const leaveOut = (ingredient: Ingredient) => {
   writing.value[ingredient] = false
+  stopTyping(ingredient)
   void send('piece', { playerId, ingredient })
 }
-const timers = new Map<string, ReturnType<typeof setTimeout>>()
 /** Waits for a pause in the typing before sending, so the main screen keeps up without a request per key. */
 function type(ingredient: Ingredient, text: string) {
   own.value[ingredient] = text
   clearTimeout(timers.get(ingredient))
   timers.set(
     ingredient,
-    setTimeout(() => send('piece', { playerId, ingredient, own: text }), 400),
+    setTimeout(() => {
+      timers.delete(ingredient)
+      void send('piece', { playerId, ingredient, own: text })
+    }, 400),
   )
+}
+
+const amDone = computed(() => !!state.value?.ready?.includes(playerId))
+const stillMaking = computed(() => (game.value?.players ?? []).filter((player) => !state.value?.ready?.includes(player.id)).length)
+/** Sends anything still being typed, then says this player is done with the solo. */
+async function done() {
+  for (const [ingredient, timer] of timers) {
+    clearTimeout(timer)
+    await send('piece', { playerId, ingredient, own: own.value[ingredient as Ingredient] ?? '' })
+  }
+  timers.clear()
+  await send('ready', { playerId })
 }
 function startWriting(ingredient: Ingredient) {
   writing.value[ingredient] = true
@@ -168,6 +190,13 @@ const result = computed(() => (game.value ? crossing(game.value) : null))
             </button>
           </section>
           <p v-if="!making.length" class="muted">No ingredients for you this round. Help the others decide.</p>
+          <template v-if="game.phase === 'solo'">
+            <button v-if="!amDone" class="go" @click="done">I'm done</button>
+            <p v-else class="panel small" role="status">
+              <strong>Done.</strong>
+              {{ stillMaking ? `Waiting for ${stillMaking} more.` : 'Here we go.' }} Change anything above and you are back in.
+            </p>
+          </template>
         </template>
 
         <section v-else-if="game.phase === 'running'" class="panel stack">

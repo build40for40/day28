@@ -42,6 +42,11 @@ const rows = computed(() => {
     own: !!state.value!.pieces[ingredient]?.own?.trim(),
   }))
 })
+/** Who has said they are done with the solo. */
+const doneNames = computed(() =>
+  (game.value?.players ?? []).filter((player) => state.value?.ready?.includes(player.id)).map((player) => player.name),
+)
+
 const ran = computed(() => (game.value && state.value ? outcome(game.value.build, state.value.pieces) : null))
 /** The planks Tinsel's build made, once it has run. */
 const planks = computed(() => (game.value ? bridge(game.value) : []))
@@ -175,6 +180,11 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
             <span :class="row.text ? 'done' : 'muted'">{{ row.text ? 'has made it' : 'nothing yet' }}</span>
           </li>
         </ul>
+        <p>
+          <strong>Done: {{ doneNames.length }} of {{ game.players.length }}.</strong>
+          {{ doneNames.join(', ') }}
+          <span class="muted">When everyone taps "I'm done" the build goes up early.</span>
+        </p>
       </section>
 
       <section v-else-if="game.phase === 'collab'" class="panel stack">

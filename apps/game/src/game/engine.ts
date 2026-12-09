@@ -30,6 +30,8 @@ export interface BuildState {
   /** True once Tinsel has run the job. */
   done: boolean
   run: Run | null
+  /** The players who have said they are done with the solo. When everyone has, it ends early. */
+  ready?: string[]
 }
 
 /**
@@ -203,6 +205,8 @@ export function setPiece(game: Game, playerId: string, ingredient: Ingredient, p
   if (game.phase !== 'solo' && game.phase !== 'collab') throw new RuleError('The build is locked. Look up.')
   if (maker(game, game.build, ingredient)?.id !== playerId) throw new RuleError("That ingredient isn't yours to make.")
   const state = current(game)
+  // Changing a piece in the solo means you are not done after all.
+  if (game.phase === 'solo') state.ready = (state.ready ?? []).filter((id) => id !== playerId)
   const own = piece?.own?.replace(/\s+/g, ' ').slice(0, OWN_LIMIT)
   if (own?.trim()) {
     state.pieces[ingredient] = { own }
@@ -213,6 +217,15 @@ export function setPiece(game: Game, playerId: string, ingredient: Ingredient, p
   } else {
     delete state.pieces[ingredient]
   }
+}
+
+/** A player says they are done with the solo. When every player has, the build goes up on the big screen early. */
+export function submit(game: Game, playerId: string, now: number) {
+  if (game.phase !== 'solo') throw new RuleError('The solo is over. Look up.')
+  if (!game.players.some((player) => player.id === playerId)) throw new RuleError("You aren't in this game.")
+  const state = current(game)
+  state.ready = [...new Set([...(state.ready ?? []), playerId])]
+  if (game.players.every((player) => state.ready!.includes(player.id))) enter(game, 'collab', now)
 }
 
 export function takeHint(game: Game) {
