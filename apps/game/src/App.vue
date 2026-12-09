@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import Phone from './Phone.vue'
 import Screen from './Screen.vue'
 import { isRoomCode } from './game/api'
+import { MISSION, STORY } from './game/content'
 import { createRoom, storage } from './room'
 
 const query = new URLSearchParams(location.search)
@@ -30,7 +31,7 @@ async function host() {
 function join() {
   const code = typed.value.trim().toUpperCase()
   if (!isRoomCode(code)) {
-    error.value = 'A room code is four letters. It is on the main screen.'
+    error.value = 'A room code is four letters. It is on the big screen.'
     return
   }
   location.search = `?room=${code}`
@@ -43,16 +44,35 @@ function join() {
   <main v-else class="home stack">
     <div class="logo"><span class="a">40</span><span class="b">(</span><span class="c">40</span><span class="b">)</span></div>
     <h1>Get the babies across the bridge</h1>
-    <p>
-      A game for four colleagues and one big screen. Together you write the instructions for an AI sales agent, one plank
-      at a time. Every baby is a customer. A lazy plank is made of straw, and babies are heavy.
-    </p>
-    <p class="muted small">About 20 minutes. Bring a phone each. No babies are harmed.</p>
+
+    <section class="stack">
+      <h3>Mission</h3>
+      <p class="big">{{ MISSION }}</p>
+      <p>{{ STORY }} Every baby is a customer. Get 7 of the 10 across the bridge and you win.</p>
+    </section>
+
+    <section class="stack">
+      <h3>Instructions</h3>
+      <ol class="steps">
+        <li>Put the game on the big screen everyone can see. It shows four letters.</li>
+        <li>Everyone joins on their own phone with those four letters.</li>
+        <li>Each round, write your bit on your phone using the secret clues only you can see.</li>
+        <li>Join your bits into one answer together. The judge turns it into a plank.</li>
+        <li>After three planks the babies cross. A lazy plank is made of straw, and babies are heavy.</li>
+      </ol>
+      <p class="muted small">Up to four players, about 20 minutes. No babies are harmed.</p>
+    </section>
+
+    <section class="panel stack">
+      <h2>1. On the big screen</h2>
+      <p>Open this page on the laptop or TV everyone can see. It gets the bridge, the timer and the buttons.</p>
+      <button class="go" :disabled="busy" @click="host">Put the game on this screen</button>
+    </section>
 
     <form class="panel stack" @submit.prevent="join">
-      <h2>On your phone</h2>
+      <h2>2. On your phone</h2>
       <label class="stack" for="room-code">
-        <span>The four letters on the main screen</span>
+        <span>The four letters on the big screen</span>
         <input
           id="room-code"
           v-model="typed"
@@ -65,12 +85,6 @@ function join() {
       </label>
       <button class="go" type="submit">Join the team</button>
     </form>
-
-    <section class="panel stack">
-      <h2>On the big screen</h2>
-      <p>Open this page on the laptop or TV everyone can see. It gets the bridge, the timer and the buttons.</p>
-      <button :disabled="busy" @click="host">Put the game on this screen</button>
-    </section>
 
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p class="muted small">
@@ -91,6 +105,19 @@ function join() {
   letter-spacing: 0.3em;
   text-transform: uppercase;
   text-align: center;
+}
+.big {
+  font-size: 1.15rem;
+  color: var(--text);
+  font-weight: 700;
+}
+.steps {
+  margin: 0;
+  padding-left: 1.4rem;
+  color: var(--text);
+}
+.steps li + li {
+  margin-top: 6px;
 }
 a {
   color: var(--action);
