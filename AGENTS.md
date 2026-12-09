@@ -104,6 +104,8 @@ The team has played the live game several times, wrote this down on Wednesday 9 
 - Scoring. The judge has to reward any good answer for a concept, not only the one the clues point to. This is the next thing to solve.
 - How many levels one sitting plays (one level picked at the start, or a path through several).
 
+**Built later the same afternoon:** the game now follows the recipe matrix on card 553. A level is one thing to build (a prompt, a skill, MCP, an agent, a voice agent, a team of agents) and is one plank. The concepts are the cards: model, instructions, knowledge, tools, the loop and evals. Each level opens by naming what you are building and what it means. Scoring is settled by dropping the judge: players tap cards instead of writing, and the cards decide. One sitting plays all six levels in order. Still open: whether to say the recipe up front (today it costs 5 points to see it), and whether three to five concepts per level is better than the last three levels needing all six.
+
 ## Decided
 
 Don't record architecture, design or tech choices here until the team has made them.
