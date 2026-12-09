@@ -2,8 +2,9 @@
 
 Day 28 of 40 for 40, built live on Twitch on Wednesday 9 December 2026, a guest day. The problem is "Teams stuck learning AI", from our guest. Work is tracked on the Superthread `day28` board.
 
-- **Form factor:** a one-shot multiplayer web game for four players around a shared screen (TBC in detail).
-- **Live at:** https://build40for40.com/day28/.
+- **Form factor:** a one-shot multiplayer web game for four players around a shared screen.
+- **Live at:** https://build40for40.com/day28/, with the game at https://build40for40.com/day28/play/.
+- **Shipped:** closed out on the site as a guest day success (build40for40/site#163), titled "Teams stuck learning AI".
 - **Licence:** MIT (`LICENSE`).
 
 Shared 40 for 40 context, services and rules live in `../AGENTS.md`.
@@ -41,7 +42,7 @@ A pnpm workspace, so the day can add artifacts without restructuring.
 
 ## The problem
 
-Day 28 is a guest day, so there's no problem from the board. This is the problem as the team and our guest framed it in the morning session, summarised from the Superthread page "Day28 Plan & Brief" (the site's Day 28 tile still says "Measuring ad success" until it's updated).
+Day 28 is a guest day, so there's no problem from the board. This is the problem as the team and our guest framed it in the morning session, summarised from the Superthread page "Day28 Plan & Brief".
 
 Small teams want to use AI but don't. Days disappear into meetings, details get lost between threads, and nobody has time to learn. The tools exist (meeting notes, Copilot, transcription); the real blockers are culture and confidence: no time set aside to experiment, worries about privacy and jobs, and a feeling that the company moves slower than the world. Grassroots learning that people actually enjoy beats another mandate.
 
