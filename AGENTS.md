@@ -13,7 +13,13 @@ Shared 40 for 40 context, services and rules live in `../AGENTS.md`.
 A pnpm workspace, so the day can add artifacts without restructuring.
 
 - `apps/landing`: the landing page. Plain HTML in `public/day28/`, served as static assets by a Cloudflare Worker named `day28`. The folder is named after the URL path so the files match it.
-- `apps/`, `workers/` and `packages/`: where the day's other apps, Workers and shared code go.
+- `apps/game`: the game, at `/day28/play/`. A Vue 3 + Vite page (home, main screen and phone views in `src/`) and a Worker named `day28-game` in `worker/`, with one `Room` Durable Object per game. Its routes are more specific than the landing page's, so they win.
+  - `src/game/content.ts`: everything the game says: the story, the five planks, the private cards, the failing chats, the hints and the babies.
+  - `src/game/engine.ts`: the rules as pure functions (roles, phases, the timer, materials, the crossing, points). `src/game/api.ts` turns one request into a change to a room. The Durable Object, the fake API and the tests all call these, so change the rules here and nowhere else.
+  - `worker/judge.ts`: one Claude call per plank for the three ticks (specific, grounded, checkable). With no `ANTHROPIC_API_KEY`, or when the call fails or is slow, `src/game/rules-judge.ts` judges instead and the screen says so.
+  - Phones and the main screen poll `GET /day28/play/api/rooms/<code>` once a second. There are no WebSockets.
+- `docs/`: the curriculum and the game design the game is built from. The design is a first draft, so its names, timings and points are proposals.
+- `workers/` and `packages/`: where the day's other Workers and shared code go.
 
 `pnpm-workspace.yaml` lists the packages, the only lockfile is the root `pnpm-lock.yaml`, and the pnpm version is pinned in the root `package.json`. Run `pnpm install` from the root and `pnpm --filter <package> add <dep>` to add a dependency. Never npm or yarn, and never a `package-lock.json`. A new dependency with an install script needs an entry under `allowBuilds` in `pnpm-workspace.yaml`.
 
@@ -21,11 +27,15 @@ A pnpm workspace, so the day can add artifacts without restructuring.
 
 - `pnpm dev`: the landing page at http://localhost:8787/day28/.
 - `pnpm run deploy`: deploy the landing page as the `40for40` wrangler profile. CI does this on every push to `main`.
-- Run wrangler as `pnpm --filter landing wrangler <args>`, never `npx wrangler`.
+- `pnpm dev:game`: the game at http://localhost:5173/day28/play/, with Vite and `wrangler dev` together. Copy `apps/game/.dev.vars.example` to `.dev.vars` and add an `ANTHROPIC_API_KEY` for the AI judge.
+- `pnpm fake`: the game with rooms in memory and the rule book as judge. No key and no wrangler.
+- `pnpm test` and `pnpm build`: the game's tests, type check and build.
+- `pnpm deploy:game`: build and deploy the game by hand. CI does this on every push to `main` too.
+- Run wrangler as `pnpm --filter landing wrangler <args>` or `pnpm --filter game wrangler <args>`, never `npx wrangler`.
 
 ## CI and CD
 
-`.github/workflows/ci.yml` runs on every PR and every push to `main`. PRs get a preview link in a comment once the Worker exists, which is after the first deploy. Pushes to `main` deploy the landing page. Deploys use the `CLOUDFLARE_API_TOKEN` organisation secret.
+`.github/workflows/ci.yml` runs on every PR and every push to `main`. It tests and builds the game too. PRs get a preview link for the landing page in a comment. The game has no preview, because a Worker with a Durable Object doesn't get one. Pushes to `main` deploy the landing page and then the game, passing `ANTHROPIC_API_KEY` to the game's Worker when the repo can see it. Deploys use the `CLOUDFLARE_API_TOKEN` organisation secret.
 
 ## The problem
 
