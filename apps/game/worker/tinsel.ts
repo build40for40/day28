@@ -39,7 +39,10 @@ export async function runTinsel(
   build: number,
   pieces: Partial<Record<Ingredient, Piece>>,
 ): Promise<Run | null> {
-  if (!apiKey) return null
+  if (!apiKey) {
+    console.warn('Tinsel has no key.')
+    return null
+  }
   if (INGREDIENTS.every((ingredient) => !pieceText(build, pieces[ingredient]))) return null
   try {
     const anthropic = createAnthropic({ apiKey })
@@ -47,10 +50,13 @@ export async function runTinsel(
       model: anthropic(MODEL),
       instructions: INSTRUCTIONS,
       messages: [{ role: 'user', content: prompt(build, pieces) }],
-      maxOutputTokens: 300,
+      // Room for the model to think before it writes. The instructions keep the answer itself short.
+      maxOutputTokens: 2000,
+      providerOptions: { anthropic: { effort: 'low', fallbacks: 'default' } },
       abortSignal: AbortSignal.timeout(20_000),
     })
     const text = result.text.trim().slice(0, 700)
+    if (!text) console.warn('Tinsel said nothing:', result.finishReason)
     return text ? { text, by: 'ai' } : null
   } catch (error) {
     // Only the error's name is logged: the request holds what the players typed.
