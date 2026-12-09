@@ -5,8 +5,6 @@ import type { Plugin } from 'vite'
 
 import { handleRoom, roomCode } from '../src/game/api'
 import type { Room } from '../src/game/api'
-import { applyVerdict } from '../src/game/engine'
-import { rulesJudge } from '../src/game/rules-judge'
 
 const API = '/day28/play/api/rooms'
 
@@ -20,7 +18,7 @@ async function readBody(req: IncomingMessage) {
   }
 }
 
-/** `pnpm fake`: stands in for the Worker, with rooms in memory and the rule book as judge. No key, no wrangler. */
+/** `pnpm fake`: stands in for the Worker, with rooms in memory. No wrangler. */
 export function fakeApi(): Plugin {
   const rooms = new Map<string, Room>()
   return {
@@ -40,12 +38,6 @@ export function fakeApi(): Plugin {
           hostKey: randomUUID(),
         })
         if (reply.room) rooms.set(key, reply.room)
-        if (reply.judge && reply.room) {
-          const { game } = reply.room
-          const plank = game.plank
-          // A short wait, so the judging screen gets its moment.
-          setTimeout(() => applyVerdict(game, rulesJudge(plank, game.planks[plank]!.final), Date.now()), 1500)
-        }
 
         res.writeHead(reply.status, { 'Content-Type': 'application/json' })
         res.end(JSON.stringify(reply.body))

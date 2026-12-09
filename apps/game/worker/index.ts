@@ -2,12 +2,9 @@ import { DurableObject } from 'cloudflare:workers'
 
 import { handleRoom, isRoomCode, roomCode } from '../src/game/api'
 import type { Room as RoomState } from '../src/game/api'
-import { applyVerdict } from '../src/game/engine'
-import { judgePlank } from './judge'
 
 interface Env {
   ROOM: DurableObjectNamespace<Room>
-  ANTHROPIC_API_KEY?: string
 }
 
 const API = '/day28/play/api'
@@ -62,20 +59,6 @@ export class Room extends DurableObject<Env> {
       { code: url.searchParams.get('code') ?? '', hostKey: crypto.randomUUID() },
     )
     if (reply.save && reply.room) await this.ctx.storage.put('room', reply.room)
-    if (reply.judge) this.ctx.waitUntil(this.judge())
     return Response.json(reply.body, { status: reply.status })
-  }
-
-  private async judge() {
-    const before = await this.ctx.storage.get<RoomState>('room')
-    if (!before || before.game.phase !== 'judging') return
-    const plank = before.game.plank
-    const verdict = await judgePlank(this.env.ANTHROPIC_API_KEY, plank, before.game.planks[plank]!.final)
-
-    // The rule book may have stepped in while Claude was thinking, so look again before writing.
-    const after = await this.ctx.storage.get<RoomState>('room')
-    if (!after || after.game.phase !== 'judging' || after.game.plank !== plank) return
-    applyVerdict(after.game, verdict, Date.now())
-    await this.ctx.storage.put('room', after)
   }
 }

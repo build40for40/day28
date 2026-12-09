@@ -8,7 +8,7 @@ A 40 for 40 app: a one-shot multiplayer game where a small team learns AI togeth
 pnpm install
 pnpm dev        # the landing page, at http://localhost:8787/day28/
 pnpm dev:game   # the game, at http://localhost:5173/day28/play/
-pnpm fake       # the game with no Claude key and no Worker
+pnpm fake       # the game with rooms in memory and no Worker
 pnpm test       # the game's tests
 ```
 

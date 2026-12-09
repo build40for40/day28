@@ -14,9 +14,9 @@ A pnpm workspace, so the day can add artifacts without restructuring.
 
 - `apps/landing`: the landing page. Plain HTML in `public/day28/`, served as static assets by a Cloudflare Worker named `day28`. The folder is named after the URL path so the files match it.
 - `apps/game`: the game, at `/day28/play/`. A Vue 3 + Vite page (home, main screen and phone views in `src/`) and a Worker named `day28-game` in `worker/`, with one `Room` Durable Object per game. Its routes are more specific than the landing page's, so they win.
-  - `src/game/content.ts`: everything the game says: the mission, the practice round, the planks, the secret clues, the failing chats, the hints and the babies. A game plays three planks (the brief, the facts, the test), about an AI elf called Tinsel delivering presents. The team swapped the sales agent example for this after play testing, because it needs no explaining. Each player finishes one sentence per plank from a starter with blanks, and the sentences join under their labels.
-  - `src/game/engine.ts`: the rules as pure functions (who holds which clues, phases, the timer, materials, the crossing, points). A game opens with the mission and a practice round, and players have no named roles: each holds a set of secret clues and the pen goes round the table. `src/game/api.ts` turns one request into a change to a room. The Durable Object, the fake API and the tests all call these, so change the rules here and nowhere else.
-  - `worker/judge.ts`: one Claude call per plank for the three ticks (specific, grounded, checkable). With no `ANTHROPIC_API_KEY`, or when the call fails or is slow, `src/game/rules-judge.ts` judges instead and the screen says so.
+  - `src/game/content.ts`: everything the game says: the mission, the six ingredients (model, instructions, knowledge, tools, the loop, evals), the recipe matrix, the cards and the babies. A game plays six rounds, one per column of the matrix: a prompt, a skill, MCP, an agent, a voice agent and a team of agents. Each round has a `recipe` saying which ingredients that thing needs, is helped by or cannot use, and a deck of cards, some good and some traps. The team dropped the writing version after the third play test because it was too verbal and never named a concept.
+  - `src/game/engine.ts`: the rules as pure functions (who holds which cards, phases, the timer, what happens when Tinsel runs the job, materials, the crossing, points). Nobody types: players tap their secret cards onto the plank, and `outcome` scores the plank from the cards alone. A missing ingredient, a trap and an ingredient that thing cannot use each cost a tick. `src/game/api.ts` turns one request into a change to a room. The Durable Object, the fake API and the tests all call these, so change the rules here and nowhere else.
+  - There is no AI in the game itself. Scoring is a rule on the cards, so the Worker needs no secrets.
   - Phones and the main screen poll `GET /day28/play/api/rooms/<code>` once a second. There are no WebSockets.
 - `docs/`: the curriculum and the game design, both describing the game as it is live after two play tests.
 - `workers/` and `packages/`: where the day's other Workers and shared code go.
@@ -27,15 +27,15 @@ A pnpm workspace, so the day can add artifacts without restructuring.
 
 - `pnpm dev`: the landing page at http://localhost:8787/day28/.
 - `pnpm run deploy`: deploy the landing page as the `40for40` wrangler profile. CI does this on every push to `main`.
-- `pnpm dev:game`: the game at http://localhost:5173/day28/play/, with Vite and `wrangler dev` together. Copy `apps/game/.dev.vars.example` to `.dev.vars` and add an `ANTHROPIC_API_KEY` for the AI judge.
-- `pnpm fake`: the game with rooms in memory and the rule book as judge. No key and no wrangler.
+- `pnpm dev:game`: the game at http://localhost:5173/day28/play/, with Vite and `wrangler dev` together.
+- `pnpm fake`: the game with rooms in memory. No wrangler.
 - `pnpm test` and `pnpm build`: the game's tests, type check and build.
 - `pnpm deploy:game`: build and deploy the game by hand. CI does this on every push to `main` too.
 - Run wrangler as `pnpm --filter landing wrangler <args>` or `pnpm --filter game wrangler <args>`, never `npx wrangler`.
 
 ## CI and CD
 
-`.github/workflows/ci.yml` runs on every PR and every push to `main`. It tests and builds the game too. PRs get a preview link for the landing page in a comment. The game has no preview, because a Worker with a Durable Object doesn't get one. Pushes to `main` deploy the landing page and then the game, passing `ANTHROPIC_API_KEY` to the game's Worker when the repo can see it. Deploys use the `CLOUDFLARE_API_TOKEN` organisation secret.
+`.github/workflows/ci.yml` runs on every PR and every push to `main`. It tests and builds the game too. PRs get a preview link for the landing page in a comment. The game has no preview, because a Worker with a Durable Object doesn't get one. Pushes to `main` deploy the landing page and then the game. Deploys use the `CLOUDFLARE_API_TOKEN` organisation secret.
 
 ## The problem
 

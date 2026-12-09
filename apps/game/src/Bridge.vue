@@ -1,26 +1,21 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import { BABIES, PLANKS } from './game/content'
+import { BABIES, BUILDS } from './game/content'
 import { material } from './game/engine'
 import type { Game } from './game/engine'
 
 const props = defineProps<{ game: Game; saved?: number | null }>()
 
-const STEP = 516 / PLANKS.length
+const STEP = 516 / BUILDS.length
 const WIDTH = STEP - 6
 const planks = computed(() =>
-  PLANKS.map((plank, index) => {
-    const state = props.game.planks[index]!
-    const judged = state.verdict !== null
-    return {
-      name: plank.name,
-      nickname: plank.nickname,
-      x: 124 + index * STEP,
-      kind: judged ? material(state) : 'unbuilt',
-      current: index === props.game.plank && !['lobby', 'crossing', 'card'].includes(props.game.phase),
-    }
-  }),
+  BUILDS.map((build, index) => ({
+    name: build.name,
+    x: 124 + index * STEP,
+    kind: props.game.builds[index]!.done ? material(props.game, index) : 'unbuilt',
+    current: index === props.game.build && !['lobby', 'mission', 'crossing', 'card'].includes(props.game.phase),
+  })),
 )
 const waiting = computed(() => BABIES.length - (props.saved ?? 0))
 </script>
@@ -43,9 +38,11 @@ const waiting = computed(() => BABIES.length - (props.saved ?? 0))
           height="12"
         />
         <text :class="['name', { current: plank.current }]" :x="plank.x + WIDTH / 2" y="84" text-anchor="middle">
-          {{ index + 1 }} {{ plank.name }}
+          {{ index + 1 }}
         </text>
-        <text class="label" :x="plank.x + WIDTH / 2" y="102" text-anchor="middle">{{ plank.nickname }}</text>
+        <text :class="['label', { current: plank.current }]" :x="plank.x + WIDTH / 2" y="102" text-anchor="middle">
+          {{ plank.name }}
+        </text>
         <text class="label" :x="plank.x + WIDTH / 2" y="154" text-anchor="middle">
           {{ plank.kind === 'unbuilt' ? (plank.current ? 'building' : 'not built') : plank.kind }}
         </text>
@@ -84,7 +81,8 @@ text {
   font-size: 12px;
   font-weight: 700;
 }
-.name.current {
+.name.current,
+.label.current {
   fill: var(--text);
 }
 .count {

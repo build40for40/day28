@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest'
 
 import { handleRoom, isRoomCode, roomCode } from './api'
 import type { Room, RoomView } from './api'
-import { JUDGE_TIMEOUT_MS } from './engine'
+import { BUILDS } from './content'
 
 const fresh = { code: 'ABCD', hostKey: 'secret' }
 
 function newRoom(): Room {
   return handleRoom(null, 'POST', 'create', {}, 0, fresh).room!
 }
+
+const host = (room: Room, action: string) => handleRoom(room, 'POST', 'host', { hostKey: 'secret', do: action }, 0, fresh)
 
 describe('the room API', () => {
   it('makes a room and refuses to make it twice', () => {
@@ -22,43 +24,45 @@ describe('the room API', () => {
     expect(handleRoom(null, 'GET', '', {}, 0, fresh).status).toBe(404)
   })
 
+  it('turns away a room saved by an older version of the game', () => {
+    const old = { game: { code: 'ABCD', phase: 'solo', planks: [] }, hostKey: 'secret' } as unknown as Room
+    expect(handleRoom(old, 'GET', '', {}, 0, fresh).status).toBe(410)
+  })
+
   it('only lets the main screen start the game', () => {
     const room = newRoom()
     handleRoom(room, 'POST', 'join', { playerId: 'p0', name: 'Sam' }, 0, fresh)
     expect(handleRoom(room, 'POST', 'host', { hostKey: 'guess', do: 'start' }, 0, fresh).status).toBe(403)
-    const reply = handleRoom(room, 'POST', 'host', { hostKey: 'secret', do: 'start' }, 0, fresh)
+    const reply = host(room, 'start')
     expect(reply.status).toBe(200)
     expect((reply.body as RoomView).game.phase).toBe('mission')
   })
 
-  it('explains a broken rule in plain words', () => {
-    const reply = handleRoom(newRoom(), 'POST', 'join', { playerId: 'p0', name: ' ' }, 0, fresh)
-    expect(reply.status).toBe(409)
-    expect(reply.body).toEqual({ error: 'Add a name so your team knows who you are.' })
-  })
-
-  it('asks for a judge when the pen holder locks the plank, and falls back to the rule book if none answers', () => {
+  it('plays a card from a phone and runs the job from the main screen', () => {
     const room = newRoom()
     handleRoom(room, 'POST', 'join', { playerId: 'p0', name: 'Sam' }, 0, fresh)
-    const host = (action: string) => handleRoom(room, 'POST', 'host', { hostKey: 'secret', do: action }, 0, fresh)
-    host('start')
-    for (let step = 0; step < 4; step++) host('next') // practice, watch, solo, collab
-    const locked = handleRoom(room, 'POST', 'final', { playerId: 'p0', text: 'Our plank.', lock: true }, 0, fresh)
-    expect(locked.judge).toBe(true)
-    expect(room.game.phase).toBe('judging')
+    for (const action of ['start', 'next', 'next']) host(room, action)
+    const card = BUILDS[0]!.cards[0]!.id
+    const played = handleRoom(room, 'POST', 'play', { playerId: 'p0', cardId: card }, 0, fresh)
+    expect(played.save).toBe(true)
+    expect((played.body as RoomView).game.builds[0]!.played).toEqual([card])
+    expect(handleRoom(room, 'POST', 'play', { playerId: 'nobody', cardId: card }, 0, fresh).status).toBe(409)
+    const ran = host(room, 'next')
+    expect((ran.body as RoomView).game.phase).toBe('result')
+  })
 
-    const later = handleRoom(room, 'GET', '', {}, JUDGE_TIMEOUT_MS + 1, fresh)
-    expect(later.save).toBe(true)
-    expect(room.game.phase).toBe('result')
-    expect(room.game.planks[0]!.verdict?.by).toBe('rules')
+  it("doesn't save when a read changes nothing", () => {
+    const room = newRoom()
+    expect(handleRoom(room, 'GET', '', {}, 0, fresh).save).toBe(false)
   })
 })
 
 describe('room codes', () => {
-  it('are four letters with no I or O', () => {
-    const code = roomCode()
-    expect(isRoomCode(code)).toBe(true)
-    expect(code).not.toMatch(/[IO]/)
-    expect(isRoomCode('abc1')).toBe(false)
+  it('are four letters with none of the easily misread ones', () => {
+    for (let n = 0; n < 50; n++) {
+      const code = roomCode()
+      expect(isRoomCode(code)).toBe(true)
+      expect(code).not.toMatch(/[IO]/)
+    }
   })
 })
