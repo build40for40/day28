@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
-import { BUILDS, INGREDIENTS, INGREDIENT_INFO, MATERIAL_NAMES, MISSION, OWN_LIMIT } from './game/content'
+import { BUILDS, CROSSERS, INGREDIENTS, INGREDIENT_INFO, MATERIAL_NAMES, MISSION, OWN_LIMIT } from './game/content'
 import type { Ingredient } from './game/content'
 import { bridge, crossing, current, material, mine } from './game/engine'
 import { countdown, storage, useRoom } from './room'
@@ -216,9 +216,9 @@ const result = computed(() => (game.value ? crossing(game.value) : null))
         </section>
 
         <section v-else-if="result" class="panel stack">
-          <h2>{{ game.phase === 'crossing' ? 'The babies are crossing.' : "That's the game." }}</h2>
+          <h2>{{ game.phase === 'crossing' ? 'They are crossing.' : "That's the game." }}</h2>
           <p v-if="game.phase === 'card'">
-            {{ result.saved }} of 10 across, {{ result.score }} points. The recipe matrix is on the main screen.
+            {{ result.saved }} of {{ CROSSERS }} across, {{ result.score }} points. The recipe matrix is on the main screen.
           </p>
           <p v-else>Look up.</p>
         </section>

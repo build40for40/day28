@@ -5,7 +5,8 @@
     "maker": "Anthropic",
     "weight": "light",
     "fact": "The little crab that says hello when you open Claude Code, Anthropic's coding agent that works inside your files.",
-    "look": "Clawd, a wide block body that is wider than it is tall, with a flat top and a flat front. Two small square solid black eyes set wide apart in the upper part of the face, and no mouth. One short rectangular arm block sticking straight out of each side at the middle of the body. Exactly four short straight rectangular legs underneath, two near the left edge and two near the right edge, with a wider gap in the middle. One flat warm terracotta orange all over, like #D97757."
+    "look": "Clawd, a wide block body that is wider than it is tall, with a flat top and a flat front. Two small square solid black eyes set wide apart in the upper part of the face, and no mouth. One short rectangular arm block sticking straight out of each side at the middle of the body. Exactly four short straight rectangular legs underneath, two near the left edge and two near the right edge, with a wider gap in the middle. One flat warm terracotta orange all over, like #D97757.",
+    "scale": 0.72
   },
   {
     "id": "waymo",
@@ -29,7 +30,8 @@
     "maker": "DeepSeek",
     "weight": "medium",
     "fact": "The mascot of DeepSeek, a Chinese AI lab. In January 2025 its free, open model matched the best American ones for a fraction of the cost, and knocked billions off chip makers' shares in a day.",
-    "look": "The DeepSeek whale reimagined as a chubby baby whale toy: a big round plump body in soft periwinkle blue, like #4F6BB5, with a smooth white belly patch that sweeps from under the chin along the underside, a small curved white flipper, and a forked tail flicked up high behind its back. Two big friendly eyes, each a white almond shape with a small round blue pupil, and a tiny content smile. It sits upright on its round belly as if it is about to waddle forward. Two colours only, periwinkle blue and white."
+    "look": "The DeepSeek whale reimagined as a chubby baby whale toy: a big round plump body in soft periwinkle blue, like #4F6BB5, with a smooth white belly patch that sweeps from under the chin along the underside, a small curved white flipper, and a forked tail flicked up high behind its back. Two big friendly eyes, each a white almond shape with a small round blue pupil, and a tiny content smile. It sits upright on its round belly as if it is about to waddle forward. Two colours only, periwinkle blue and white.",
+    "scale": 0.7
   },
   {
     "id": "clippy",
@@ -37,6 +39,7 @@
     "maker": "Microsoft",
     "weight": "light",
     "fact": "The paperclip from Microsoft Office 97 who popped up to ask if you were writing a letter. The great grandparent of every AI assistant, and Microsoft's new Copilot character Mico still turns into him if you tap it enough times.",
-    "look": "Clippy, the Microsoft Office paperclip helper, reimagined as a chubby toy: one paperclip bent into its classic shape, made of a thick, soft, rounded tube of glossy silver with a gentle lavender tint, so it reads clearly when tiny. Two big round googly eyes near the top, each a glossy white ball with a large black pupil, set slightly unevenly for a cheeky look. Two thick, bushy black eyebrows arched high above them, one raised more than the other, eager to help. It stands upright on the bottom curve of the clip, leaning in slightly. Silver lavender, white and black only."
+    "look": "Clippy, the Microsoft Office paperclip helper, reimagined as a chubby toy: one paperclip bent into its classic shape, made of a thick, soft, rounded tube of glossy silver with a gentle lavender tint, so it reads clearly when tiny. Two big round googly eyes near the top, each a glossy white ball with a large black pupil, set slightly unevenly for a cheeky look. Two thick, bushy black eyebrows arched high above them, one raised more than the other, eager to help. It stands upright on the bottom curve of the clip, leaning in slightly. Silver lavender, white and black only.",
+    "scale": 0.85
   }
 ]

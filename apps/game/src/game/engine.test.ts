@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { BUILDS, HINT_COST, INGREDIENTS } from './content'
+import { BUILDS, CROSSERS, HINT_COST, INGREDIENTS } from './content'
 import type { Ingredient } from './content'
 import {
   PHASE_SECONDS,
@@ -258,13 +258,14 @@ describe('the bridge', () => {
 })
 
 describe('the crossing', () => {
-  it('gets every baby across a bridge of metal planks', () => {
+  it('gets all five across a bridge of metal planks', () => {
     const game = ready(3, AGENT)
     playRound(game, best(AGENT))
     next(game, 0)
     expect(game.phase).toBe('crossing')
     const result = crossing(game)
-    expect(result.saved).toBe(10)
+    expect(result.saved).toBe(CROSSERS)
+    expect(result.across).toEqual([true, true, true, true, true])
     expect(result.won).toBe(true)
   })
 
@@ -291,9 +292,31 @@ describe('the crossing', () => {
     const game = ready(2)
     playRound(game, { model: { card: 'p-model' }, instructions: { card: 'p-inst' }, knowledge: { card: 'p-know' } })
     const result = crossing(game)
-    expect(result.saved).toBe(10)
+    expect(result.saved).toBe(CROSSERS)
     expect(result.won).toBe(true)
-    expect(result.score).toBe(100 + result.bonus)
+    expect(result.score).toBe(50 + result.bonus)
     expect(result.bonus).toBeGreaterThan(0)
+  })
+
+  it('lets three across a wood plank, then it snaps and the rest fall in', () => {
+    const game = ready(2)
+    playRound(game, { model: { card: 'p-model' }, instructions: { card: 'p-inst-trap' }, knowledge: { card: 'p-know' } })
+    const result = crossing(game)
+    expect(result.weakestPlank).toBe('instructions')
+    expect(result.across).toEqual([true, true, true, false, false])
+    expect(result.won).toBe(true)
+  })
+
+  it('lets one across straw, and that is not a win', () => {
+    const game = ready(2)
+    playRound(game, {
+      model: { card: 'p-model' },
+      instructions: { card: 'p-inst-trap' },
+      knowledge: { card: 'p-know' },
+      tools: { card: 'p-tools' },
+    })
+    const result = crossing(game)
+    expect(result.across).toEqual([true, false, false, false, false])
+    expect(result.won).toBe(false)
   })
 })

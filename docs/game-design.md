@@ -10,7 +10,7 @@ What it teaches is in [curriculum.md](curriculum.md).
 | Length | About 5 minutes a game, and "Play another" for the next |
 | What you build | One of the six: a prompt, a skill, MCP, an agent, a voice agent or a team of agents |
 | Planks | 4 to 6, one for each ingredient the thing needs or is helped by |
-| Babies | 10, and 7 across is a win |
+| Crossers | 5 AI characters, and 3 across is a win |
 | Typing | Optional. One line at most |
 
 ## Picking what to build
@@ -46,16 +46,16 @@ Each piece for an ingredient the thing can't use (a loop on a prompt, tools on a
 
 | Plank | Holds |
 | --- | --- |
-| Metal | Every baby |
-| Wood | Light and medium babies |
-| Straw | Light babies only |
+| Metal | All 5 |
+| Wood | 3, then it snaps under the 4th |
+| Straw | 1, then it gives way under the 2nd |
 | A hole | Nobody |
 
-The bridge is as strong as its weakest plank: metal gets 10 of 10 across, wood 8, straw 4, a hole none.
+The bridge is as strong as its weakest plank. Five characters from the cast line up in a random order, and that plank holds as many as it can before it breaks. A broken plank is a hole, so everyone after falls in the river and bobs up in a rubber ring. Metal gets 5 of 5 across, wood 3, straw 1, a hole none.
 
 | What happened | Points |
 | --- | --- |
-| Each baby across | +10 |
+| Each character across | +10 |
 | A good piece for an ingredient that helps but isn't needed | +2 |
 | Asking the screen to show the recipe | -5 |
 

@@ -58,9 +58,9 @@ function join() {
         <li>Everyone joins on their own phone with those four letters.</li>
         <li>Pick something people say at work, like "I built an agent", or draw one at random.</li>
         <li>Your phone holds your own ingredients. Pick a card, write a line of your own or leave it out, then fix the build together.</li>
-        <li>Each ingredient it needs becomes a plank, then the babies cross. A lazy plank is made of straw, and babies are heavy.</li>
+        <li>Each ingredient it needs becomes a plank, then five AI characters cross. Metal holds all five, wood three, straw one.</li>
       </ol>
-      <p class="muted small">Up to four players, about 5 minutes a game. No babies are harmed.</p>
+      <p class="muted small">Up to four players, about 5 minutes a game. Nobody is harmed, there are rubber rings.</p>
     </section>
 
     <section class="panel stack">

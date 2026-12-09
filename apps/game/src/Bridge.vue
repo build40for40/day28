@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import { PLAYED_BY } from './game/cast'
-import { BABIES, BUILDS, INGREDIENT_INFO } from './game/content'
+import { lineUp } from './game/cast'
+import type { Character } from './game/cast'
+import { BUILDS, CROSSERS, INGREDIENT_INFO } from './game/content'
 import { bridge } from './game/engine'
 import type { Game } from './game/engine'
 
@@ -14,9 +15,12 @@ const props = defineProps<{
 }>()
 
 /** The span between the two islands, in SVG units. */
-const SPAN = { from: 146, to: 614 }
+const SPAN = { from: 176, to: 584 }
 const DECK = 126
-const SIZE = 72
+/** The slot a character stands in. Each one is drawn at its own scale inside it. */
+const SIZE = 66
+/** The river's surface, where the rubber rings float. */
+const RIVER = 214
 /** Where the game is served, so the character images resolve under /day28/play/. */
 const BASE = import.meta.env.BASE_URL
 
@@ -37,6 +41,15 @@ const planks = computed(() => {
     }
   })
 })
+/** The plank that gives way: the first of the weakest. */
+const weakest = computed(() => {
+  if (!planks.value.length) return -1
+  const lowest = Math.min(...planks.value.map((plank) => plank.grade))
+  return planks.value.findIndex((plank) => plank.grade === lowest)
+})
+/** Once somebody falls, the weakest plank has snapped (a hole was never there to snap). */
+const broken = computed(() => !!props.fate?.includes(false) && planks.value[weakest.value]?.material !== 'hole')
+
 /** What the gap says before there is a bridge. */
 const gap = computed(() => {
   if (!props.game.picked) return 'Pick what you are building'
@@ -44,38 +57,45 @@ const gap = computed(() => {
   return props.game.phase === 'lobby' ? `Today: ${name}` : `The gap. Build ${name.toLowerCase()} to bridge it`
 })
 
+const line = computed(() => lineUp(props.game.code, props.game.build))
 const gone = computed(() => props.fate?.length ?? props.saved ?? 0)
-/** Still waiting on the left island, first in line last so it's drawn in front. */
+
+/** A character drawn at its own scale, standing with its feet at `floor`, centred in a slot at `x`. */
+function place(character: Character, x: number, floor: number, slot = SIZE) {
+  const size = slot * character.scale
+  return { x: x + (slot - size) / 2, y: floor - size, size, middle: x + slot / 2 }
+}
+
+/** Still waiting on the left island. First in line stands nearest the bridge and is drawn last, in front. */
 const queue = computed(() =>
-  PLAYED_BY.slice(gone.value)
-    .slice(0, 3)
-    .map((character, place) => ({ character, key: gone.value + place, x: 76 - place * 38 }))
+  line.value
+    .slice(gone.value)
+    .map((character, spot) => ({ character, key: gone.value + spot, ...place(character, 104 - spot * 24, DECK + 8) }))
     .reverse(),
 )
-const waiting = computed(() => BABIES.length - gone.value)
-/** Across and celebrating on the right island, the latest arrival in front. */
+const waiting = computed(() => CROSSERS - gone.value)
+/** Across and celebrating on the right island, the latest arrival nearest the bridge. */
 const across = computed(() => {
-  const made = props.fate
-    ? props.fate.flatMap((ok, index) => (ok ? [{ character: PLAYED_BY[index]!, key: index }] : []))
-    : []
-  return made.slice(-3).map((one, place, shown) => ({ ...one, x: 612 + (shown.length - 1 - place) * 38 }))
+  const made = (props.fate ?? []).flatMap((ok, index) => (ok ? [{ character: line.value[index]!, key: index }] : []))
+  return made.map((one, spot) => ({ ...one, ...place(one.character, 596 + (made.length - 1 - spot) * 24, DECK + 8) }))
 })
 const savedCount = computed(() => props.fate?.filter(Boolean).length ?? props.saved ?? 0)
-/** Bounced into the net. No babies are harmed. */
+/** In the river under the plank that gave way, bobbing in rubber rings. Nobody is harmed. */
 const fell = computed(() => {
-  const dropped = props.fate ? props.fate.flatMap((ok, index) => (ok ? [] : [{ character: PLAYED_BY[index]!, key: index }])) : []
-  return dropped.slice(-6).map((one, place) => {
-    const x = 230 + place * 52
-    const t = (x - SPAN.from) / (SPAN.to - SPAN.from)
-    /* The net is a curve from 172 at each end to 197 in the middle. */
-    return { ...one, x, y: 172 + 100 * t * (1 - t) - 32 }
+  const dropped = (props.fate ?? []).flatMap((ok, index) => (ok ? [] : [{ character: line.value[index]!, key: index }]))
+  const plank = planks.value[weakest.value]
+  const centre = plank ? plank.x + plank.width / 2 : (SPAN.from + SPAN.to) / 2
+  const slot = 44
+  return dropped.map((one, spot) => {
+    const x = Math.min(SPAN.to - slot, Math.max(SPAN.from, centre - slot / 2 + (spot - (dropped.length - 1) / 2) * 36))
+    return { ...one, ...place(one.character, x, RIVER + 2, slot) }
   })
 })
 </script>
 
 <template>
   <div class="bridge">
-    <svg viewBox="0 40 760 220" role="img" aria-label="The bridge: the planks between the queue of characters and their presents">
+    <svg viewBox="0 40 760 220" role="img" aria-label="The bridge: the planks between the characters waiting and their presents">
       <defs>
         <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#6ccaf7" />
@@ -108,31 +128,26 @@ const fell = computed(() => {
 
       <!-- The river, with a lazy wave on top -->
       <path class="water" d="M0 196 Q 95 186 190 196 T 380 196 T 570 196 T 760 196 V 260 H 0 Z" fill="url(#water)" />
-      <path class="wave" d="M170 222 q 18 -7 36 0 t 36 0 M470 232 q 18 -7 36 0 t 36 0 M330 246 q 18 -7 36 0 t 36 0" />
-
-      <!-- The net: a bouncy yellow trampoline slung between the islands -->
-      <path class="net-under" :d="`M${SPAN.from} 172 Q 380 222 ${SPAN.to} 172`" />
-      <path class="net" :d="`M${SPAN.from} 172 Q 380 222 ${SPAN.to} 172`" />
-      <text class="water-label" x="380" y="252" text-anchor="middle">the net. Nobody is harmed, they bounce</text>
+      <path class="wave" d="M200 236 q 18 -7 36 0 t 36 0 M470 244 q 18 -7 36 0 t 36 0 M330 252 q 18 -7 36 0 t 36 0" />
 
       <!-- The two islands -->
       <g filter="url(#lift)">
-        <rect x="-24" :y="DECK" width="174" height="150" rx="28" fill="url(#island)" />
-        <rect x="-24" :y="DECK - 6" width="174" height="24" rx="12" fill="url(#grass)" />
-        <rect x="610" :y="DECK" width="174" height="150" rx="28" fill="url(#island)" />
-        <rect x="610" :y="DECK - 6" width="174" height="24" rx="12" fill="url(#grass)" />
+        <rect x="-24" :y="DECK" width="194" height="150" rx="28" fill="url(#island)" />
+        <rect x="-24" :y="DECK - 6" width="194" height="24" rx="12" fill="url(#grass)" />
+        <rect x="590" :y="DECK" width="194" height="150" rx="28" fill="url(#island)" />
+        <rect x="590" :y="DECK - 6" width="194" height="24" rx="12" fill="url(#grass)" />
       </g>
-      <rect class="shine" x="-10" :y="DECK - 3" width="140" height="5" rx="2.5" />
-      <rect class="shine" x="624" :y="DECK - 3" width="140" height="5" rx="2.5" />
+      <rect class="shine" x="-10" :y="DECK - 3" width="160" height="5" rx="2.5" />
+      <rect class="shine" x="604" :y="DECK - 3" width="160" height="5" rx="2.5" />
 
       <!-- Presents piled at the far end -->
-      <g class="gift" transform="translate(712 92)">
+      <g class="gift" transform="translate(716 90)">
         <rect width="30" height="26" rx="6" fill="#a6e22e" />
         <rect x="12" width="6" height="26" fill="#ff7fcf" />
         <rect y="8" width="30" height="6" fill="#ff7fcf" />
         <path d="M15 0 q -9 -10 -12 -2 q 3 5 12 2 q 9 -10 12 -2 q -3 5 -12 2" fill="#ffd400" />
       </g>
-      <g class="gift" transform="translate(690 106) scale(0.6)">
+      <g class="gift" transform="translate(694 104) scale(0.6)">
         <rect width="30" height="26" rx="6" fill="#ffd400" />
         <rect x="12" width="6" height="26" fill="#2e4170" />
         <rect y="8" width="30" height="6" fill="#2e4170" />
@@ -147,9 +162,19 @@ const fell = computed(() => {
         </g>
       </template>
       <g v-for="(plank, index) in planks" :key="plank.ingredient">
-        <g :class="['plank', plank.material]" :style="{ animationDelay: `${index * -0.3}s` }">
+        <g :class="['plank', plank.material, { snapped: broken && index === weakest }]" :style="{ animationDelay: `${index * -0.3}s` }">
           <template v-if="plank.material === 'hole'">
             <rect class="hole-edge" :x="plank.x" :y="DECK" :width="plank.width" height="20" rx="10" />
+          </template>
+          <template v-else-if="broken && index === weakest">
+            <!-- Snapped in the middle: each half hangs from its end -->
+            <g :transform="`rotate(38 ${plank.x} ${DECK + 4})`">
+              <rect :x="plank.x" :y="DECK" :width="plank.width / 2 - 2" height="22" rx="7" :fill="`url(#${plank.material})`" filter="url(#lift)" />
+              <path class="crack" :d="`M${plank.x + plank.width / 2 - 2} ${DECK} l -5 7 l 5 6 l -4 9`" />
+            </g>
+            <g :transform="`rotate(-38 ${plank.x + plank.width} ${DECK + 4})`">
+              <rect :x="plank.x + plank.width / 2 + 2" :y="DECK" :width="plank.width / 2 - 2" height="22" rx="7" :fill="`url(#${plank.material})`" filter="url(#lift)" />
+            </g>
           </template>
           <template v-else>
             <rect :x="plank.x" :y="DECK" :width="plank.width" height="22" rx="9" :fill="`url(#${plank.material})`" filter="url(#lift)" />
@@ -167,8 +192,9 @@ const fell = computed(() => {
               class="bristle"
               :d="`M${plank.x + 6} ${DECK + 22} l -3 6 M${plank.x + plank.width / 2} ${DECK + 22} l 2 7 M${plank.x + plank.width - 8} ${DECK + 22} l 3 6`"
             />
+            <text :class="['material', plank.material]" :x="plank.x + plank.width / 2" :y="DECK + 15" text-anchor="middle">{{ plank.material }}</text>
           </template>
-          <text :class="['material', plank.material]" :x="plank.x + plank.width / 2" :y="DECK + 15" text-anchor="middle">{{ plank.material }}</text>
+          <text v-if="plank.material === 'hole'" class="material hole" :x="plank.x + plank.width / 2" :y="DECK + 14" text-anchor="middle">hole</text>
         </g>
         <g class="badge">
           <circle :cx="plank.x + plank.width / 2" cy="98" r="11" />
@@ -179,28 +205,48 @@ const fell = computed(() => {
         </text>
       </g>
 
-      <!-- Who's waiting, who made it, who's bouncing -->
+      <!-- Who's waiting, who made it, who's in the river -->
       <g v-for="one in queue" :key="`q${one.key}`" class="who">
-        <title>{{ one.character.name }}, {{ one.character.weight }}</title>
-        <ellipse class="shadow" :cx="one.x + SIZE / 2" :cy="DECK + 2" :rx="SIZE / 2.6" ry="4" />
+        <title>{{ one.character.name }}, waiting</title>
+        <ellipse class="shadow" :cx="one.middle" :cy="DECK + 4" :rx="one.size / 2.8" ry="4" />
         <image
           class="waddle"
           :style="{ animationDelay: `${one.key * -0.37}s` }"
           :href="BASE + one.character.file"
           :x="one.x"
-          :y="DECK - SIZE + 8"
-          :width="SIZE"
-          :height="SIZE"
+          :y="one.y"
+          :width="one.size"
+          :height="one.size"
+          preserveAspectRatio="xMidYMax meet"
         />
       </g>
       <g v-for="one in across" :key="`a${one.key}`" class="who">
         <title>{{ one.character.name }} made it across</title>
-        <ellipse class="shadow" :cx="one.x + SIZE / 2" :cy="DECK + 2" :rx="SIZE / 2.6" ry="4" />
-        <image class="arrive" :href="BASE + one.character.file" :x="one.x" :y="DECK - SIZE + 8" :width="SIZE" :height="SIZE" />
+        <ellipse class="shadow" :cx="one.middle" :cy="DECK + 4" :rx="one.size / 2.8" ry="4" />
+        <image
+          class="arrive"
+          :href="BASE + one.character.file"
+          :x="one.x"
+          :y="one.y"
+          :width="one.size"
+          :height="one.size"
+          preserveAspectRatio="xMidYMax meet"
+        />
       </g>
-      <g v-for="one in fell" :key="`f${one.key}`" class="who">
-        <title>{{ one.character.name }} fell into the net</title>
-        <image class="bounce" :style="{ animationDelay: `${one.key * -0.21}s` }" :href="BASE + one.character.file" :x="one.x" :y="one.y" width="40" height="40" />
+      <g v-for="one in fell" :key="`f${one.key}`" class="who splash">
+        <title>{{ one.character.name }} fell in the river</title>
+        <g class="bob" :style="{ animationDelay: `${one.key * -0.29}s` }">
+          <ellipse class="ring-back" :cx="one.middle" :cy="RIVER - 2" rx="22" ry="7" />
+          <image
+            :href="BASE + one.character.file"
+            :x="one.x"
+            :y="one.y"
+            :width="one.size"
+            :height="one.size"
+            preserveAspectRatio="xMidYMax meet"
+          />
+          <path class="ring-front" :d="`M${one.middle - 22} ${RIVER - 2} a 22 7 0 0 0 44 0`" />
+        </g>
       </g>
 
       <g class="pill">
@@ -235,29 +281,12 @@ svg {
 text {
   font-family: var(--mono);
 }
-.water-label {
-  fill: #eaf6ff;
-  font-size: 10.5px;
-}
 .wave {
   fill: none;
   stroke: #eaf6ff;
   stroke-opacity: 0.45;
   stroke-width: 2.5;
   stroke-linecap: round;
-}
-.net-under {
-  fill: none;
-  stroke: #b38f00;
-  stroke-width: 9;
-  stroke-linecap: round;
-}
-.net {
-  fill: none;
-  stroke: #ffd400;
-  stroke-width: 6;
-  stroke-linecap: round;
-  stroke-dasharray: 2 7;
 }
 .shine {
   fill: #fff;
@@ -342,18 +371,60 @@ text {
 }
 .waddle,
 .arrive,
-.bounce {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-}
 .waddle {
   animation: waddle 0.8s ease-in-out infinite alternate;
 }
 .arrive {
   animation: arrive 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
-.bounce {
-  animation: bounce 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) infinite alternate;
+.ring-back,
+.ring-front {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.ring-back {
+  stroke: #ff5a6e;
+}
+.ring-front {
+  stroke: #fff7fa;
+  stroke-dasharray: 9 9;
+}
+.crack {
+  fill: none;
+  stroke: #081633;
+  stroke-opacity: 0.5;
+  stroke-width: 1.5;
+}
+.plank.snapped {
+  animation: none;
+}
+.splash {
+  transform-box: fill-box;
+  animation: splash 0.7s cubic-bezier(0.55, 0, 0.6, 1.4) both;
+}
+.bob {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: bob 1.4s ease-in-out infinite alternate;
+}
+@keyframes splash {
+  from {
+    transform: translateY(-90px);
+    opacity: 0.6;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes bob {
+  from {
+    transform: translateY(-2px) rotate(-4deg);
+  }
+  to {
+    transform: translateY(2px) rotate(4deg);
+  }
 }
 @keyframes waddle {
   from {
@@ -374,14 +445,6 @@ text {
     transform: none;
   }
 }
-@keyframes bounce {
-  from {
-    transform: translateY(0) scale(1.08, 0.92);
-  }
-  to {
-    transform: translateY(-14px) rotate(8deg);
-  }
-}
 @keyframes sag {
   from {
     transform: translateY(1px) rotate(-1deg);
@@ -393,7 +456,8 @@ text {
 @media (prefers-reduced-motion: reduce) {
   .waddle,
   .arrive,
-  .bounce,
+  .splash,
+  .bob,
   .plank.straw {
     animation: none;
   }
