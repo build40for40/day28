@@ -46,5 +46,21 @@
     "weight": "medium",
     "fact": "The Duolingo owl. Duolingo uses AI to write lessons and to let you practise real conversations, and in 2025 its boss told staff the company was going AI first.",
     "look": "Duo, the Duolingo owl, as a chubby toy: a round, plump, egg-shaped body in bright lime green, like #58CC02, with a slightly lighter green face patch, two short pointed ear tufts on top of a flat head, and two small rounded wing flaps hanging at its sides. Two very big round white eyes with large dark grey pupils looking slightly up and to the side, a small orange beak, and three soft lighter green chevron marks on its chest. Two small orange feet. Green, white, grey and orange only."
+  },
+  {
+    "id": "jolly",
+    "name": "Jolly",
+    "maker": "Meta",
+    "weight": "light",
+    "fact": "The face of Muse, Meta's personal AI agent, which arrived in September 2026 to book dinners, cancel forgotten subscriptions and fill in forms for you.",
+    "look": "Jolly, Meta's Muse mascot, as a chubby toy: a tall rounded bean-shaped body like a little furry yeti in a hood, covered all over in short, soft, pale blush pink plush fuzz, like #EFD3CC. A smooth, hairless, slightly paler oval face window set into the fuzzy hood, with two small round shiny black eyes, a small curved happy smile and rosy pink blushed cheeks. Short stubby rounded arms, one raised in a friendly wave, and two short stubby legs. Soft flocked plush texture over the house vinyl toy shape. Pale pink, cream, rosy pink and black only."
+  },
+  {
+    "id": "bunny",
+    "name": "The Energizer Bunny",
+    "maker": "Energizer",
+    "weight": "medium",
+    "fact": "Not AI at all: the battery bunny who has kept going and going in adverts since 1989. He's here because that's what you want from an agent on a long job, and the reason the loop ingredient matters.",
+    "look": "The Energizer Bunny as a chubby toy: a bright pink plush rabbit with very tall upright ears with white insides, cool black sunglasses, a fluffy white tail, a big white bass drum with a blue rim strapped to his chest, a drumstick with a red tip in each paw, and blue flip-flop sandals on his big pink feet. Mid stride, marching forward, drumming proudly. The drum face is plain white with no writing. Pink, white, black, blue and red only."
   }
 ]
