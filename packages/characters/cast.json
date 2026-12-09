@@ -6,5 +6,29 @@
     "weight": "light",
     "fact": "The little crab that says hello when you open Claude Code, Anthropic's coding agent that works inside your files.",
     "look": "Clawd, a wide block body that is wider than it is tall, with a flat top and a flat front. Two small square solid black eyes set wide apart in the upper part of the face, and no mouth. One short rectangular arm block sticking straight out of each side at the middle of the body. Exactly four short straight rectangular legs underneath, two near the left edge and two near the right edge, with a wider gap in the middle. One flat warm terracotta orange all over, like #D97757."
+  },
+  {
+    "id": "waymo",
+    "name": "Waymo",
+    "maker": "Waymo (Alphabet)",
+    "weight": "heavy",
+    "fact": "A robotaxi with nobody in the driver's seat. Waymo gives paid rides on its own in several US cities, and says London is next.",
+    "look": "A Waymo self-driving car reimagined as a chubby toy car: a short, round, squashed white electric SUV with a big bubbly cabin, dark tinted windows, chunky black wheels and a cheerful little face. Two big friendly eyes on the windscreen. On the roof, its signature sensor tower: a wide round white disc on a short rack with a black spinning dome on top and a thin sky-blue light band around it, made big and proud like a little hat. Small black camera pods on the front corners like cheeks. Clean glossy white body. No text, no lettering, no brand names on the car."
+  },
+  {
+    "id": "spot",
+    "name": "Spot",
+    "maker": "Boston Dynamics",
+    "weight": "heavy",
+    "fact": "A four-legged robot dog that walks round factories and building sites on its own, reading gauges and spotting problems before people do.",
+    "look": "Spot, the yellow robot dog, reimagined as a chubby toy puppy robot: a short, rounded, boxy bright yellow body like a loaf, a squarish yellow head block at the front with a black camera panel as its face showing two big friendly glowing eyes, and four legs, each with a rounded yellow upper leg and a slim black lower leg ending in a round black rubber foot. Stands proudly on all four legs, head slightly tilted like a curious puppy. A few tiny green status lights on the face. Glossy yellow and matte black only. No text, no lettering, no brand names on the robot."
+  },
+  {
+    "id": "deepseek",
+    "name": "The DeepSeek whale",
+    "maker": "DeepSeek",
+    "weight": "medium",
+    "fact": "The mascot of DeepSeek, a Chinese AI lab. In January 2025 its free, open model matched the best American ones for a fraction of the cost, and knocked billions off chip makers' shares in a day.",
+    "look": "The DeepSeek whale reimagined as a chubby baby whale toy: a big round plump body in soft periwinkle blue, like #4F6BB5, with a smooth white belly patch that sweeps from under the chin along the underside, a small curved white flipper, and a forked tail flicked up high behind its back. Two big friendly eyes, each a white almond shape with a small round blue pupil, and a tiny content smile. It sits upright on its round belly as if it is about to waddle forward. Two colours only, periwinkle blue and white."
   }
 ]
