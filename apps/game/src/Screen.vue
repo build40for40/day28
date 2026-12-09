@@ -105,7 +105,7 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
       />
 
       <section v-if="game.phase === 'lobby'" class="panel stack">
-        <h1>Get the babies across the bridge</h1>
+        <h1>Get the characters across the bridge</h1>
         <p><strong>The mission:</strong> {{ MISSION }}</p>
         <h3>What are we building today? Pick one to start</h3>
         <div class="picks">

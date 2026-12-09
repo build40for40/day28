@@ -4,7 +4,7 @@ import { ref } from 'vue'
 import Phone from './Phone.vue'
 import Screen from './Screen.vue'
 import { isRoomCode } from './game/api'
-import { MISSION, STORY } from './game/content'
+import { CROSSERS, MISSION, STORY, WIN_AT } from './game/content'
 import { createRoom, storage } from './room'
 
 const query = new URLSearchParams(location.search)
@@ -43,12 +43,12 @@ function join() {
   <Phone v-else-if="isRoomCode(roomCode)" :code="roomCode" />
   <main v-else class="home stack">
     <div class="logo"><span class="a">40</span><span class="b">(</span><span class="c">40</span><span class="b">)</span></div>
-    <h1>Get the babies across the bridge</h1>
+    <h1>Get the characters across the bridge</h1>
 
     <section class="stack">
       <h3>Mission</h3>
       <p class="big">{{ MISSION }}</p>
-      <p>{{ STORY }} Every baby is waiting for a present. Get 7 of the 10 across the bridge and you win.</p>
+      <p>{{ STORY }} Every character is waiting to IPO at the New York Stock Exchange. Get {{ WIN_AT }} of the {{ CROSSERS }} across the bridge and you win.</p>
     </section>
 
     <section class="stack">

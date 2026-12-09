@@ -23,6 +23,10 @@ const SIZE = 66
 const RIVER = 214
 /** Where the game is served, so the character images resolve under /day28/play/. */
 const BASE = import.meta.env.BASE_URL
+/** The six columns across the front of the New York Stock Exchange. */
+const COLUMNS = [0, 1, 2, 3, 4, 5].map((column) => 626 + column * 22.8)
+/** A few stars on the flag's blue corner, three rows of four. */
+const STARS = [0, 1, 2].flatMap((row) => [0, 1, 2, 3].map((star) => [628 + star * 12 + (row % 2) * 6, 76.5 + row * 5]))
 
 /** The planks appear once Tinsel has run the build: one per ingredient the thing needs or is helped by. */
 const planks = computed(() => {
@@ -95,7 +99,7 @@ const fell = computed(() => {
 
 <template>
   <div class="bridge">
-    <svg viewBox="0 40 760 220" role="img" aria-label="The bridge: the planks between the characters waiting and their presents">
+    <svg viewBox="0 40 760 220" role="img" aria-label="The bridge: the planks between the characters waiting and the New York Stock Exchange, where they IPO">
       <defs>
         <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#6ccaf7" />
@@ -121,6 +125,10 @@ const fell = computed(() => {
           <stop offset="0" stop-color="#fdec9a" />
           <stop offset="1" stop-color="#d6ae34" />
         </linearGradient>
+        <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fffaf0" />
+          <stop offset="1" stop-color="#d8ccb6" />
+        </linearGradient>
         <filter id="lift" x="-20%" y="-40%" width="140%" height="200%">
           <feDropShadow dx="0" dy="4" stdDeviation="2.5" flood-color="#081633" flood-opacity="0.35" />
         </filter>
@@ -140,17 +148,35 @@ const fell = computed(() => {
       <rect class="shine" x="-10" :y="DECK - 3" width="160" height="5" rx="2.5" />
       <rect class="shine" x="604" :y="DECK - 3" width="160" height="5" rx="2.5" />
 
-      <!-- Presents piled at the far end -->
-      <g class="gift" transform="translate(716 90)">
-        <rect width="30" height="26" rx="6" fill="#a6e22e" />
-        <rect x="12" width="6" height="26" fill="#ff7fcf" />
-        <rect y="8" width="30" height="6" fill="#ff7fcf" />
-        <path d="M15 0 q -9 -10 -12 -2 q 3 5 12 2 q 9 -10 12 -2 q -3 5 -12 2" fill="#ffd400" />
-      </g>
-      <g class="gift" transform="translate(694 104) scale(0.6)">
-        <rect width="30" height="26" rx="6" fill="#ffd400" />
-        <rect x="12" width="6" height="26" fill="#2e4170" />
-        <rect y="8" width="30" height="6" fill="#2e4170" />
+      <!-- The New York Stock Exchange on the far island: whoever crosses gets to IPO -->
+      <g class="nyse" filter="url(#lift)">
+        <!-- The recess behind the columns, with the listing-day flag -->
+        <rect x="618" y="69" width="130" height="38" fill="#b9ab93" />
+        <rect x="622" y="72" width="122" height="33" fill="#f7f3ea" />
+        <rect v-for="stripe in [0, 2, 4, 6]" :key="stripe" x="622" :y="72 + stripe * 4.72" width="122" height="4.72" fill="#e2394f" />
+        <rect x="622" y="72" width="50" height="18.9" fill="#2b4aa3" />
+        <circle v-for="star in STARS" :key="star.join()" class="star" :cx="star[0]" :cy="star[1]" r="1.3" />
+        <!-- Six columns, each with a capital and a base -->
+        <g v-for="column in COLUMNS" :key="column">
+          <rect :x="column - 4.5" y="71" width="9" height="34" rx="3" fill="url(#stone)" />
+          <rect :x="column - 6.5" y="67.5" width="13" height="4.5" rx="1.5" fill="url(#stone)" />
+          <rect :x="column - 6" y="101.5" width="12" height="4" rx="1.5" fill="url(#stone)" />
+          <rect class="shine" :x="column - 3" y="73" width="2" height="28" rx="1" />
+        </g>
+        <!-- The frieze and the pediment, with the opening bell inside -->
+        <rect x="612" y="57" width="142" height="12" rx="3" fill="url(#stone)" />
+        <text class="frieze" x="683" y="65.6" text-anchor="middle">NEW YORK STOCK EXCHANGE</text>
+        <path d="M612 56 L683 44 L754 56 Z" fill="url(#stone)" stroke="#efe6d6" stroke-width="4" stroke-linejoin="round" />
+        <path d="M630 54.5 L683 46.5 L736 54.5 Z" fill="#d8ccb6" />
+        <g :key="`bell${savedCount}`" :class="['bell', { ring: savedCount > 0 }]">
+          <path d="M679.6 54 q 0 -6 3.4 -6 q 3.4 0 3.4 6 Z" fill="#ffd400" />
+          <circle cx="683" cy="54.8" r="1" fill="#b38f00" />
+        </g>
+        <!-- The steps up from the grass -->
+        <rect x="614" y="105" width="138" height="8" rx="3" fill="url(#stone)" />
+        <rect x="607" y="112" width="152" height="9" rx="3" fill="url(#stone)" />
+        <rect class="shine" x="620" y="106" width="126" height="2" rx="1" />
+        <rect class="shine" x="613" y="113" width="140" height="2" rx="1" />
       </g>
 
       <!-- The planks, or the gap before there are any -->
@@ -252,8 +278,8 @@ const fell = computed(() => {
         <text x="60" y="247" text-anchor="middle">{{ waiting }} waiting</text>
       </g>
       <g class="pill">
-        <rect x="648" y="232" width="104" height="22" rx="11" />
-        <text x="700" y="247" text-anchor="middle">the presents</text>
+        <rect x="642" y="232" width="116" height="22" rx="11" />
+        <text x="700" y="247" text-anchor="middle">IPO at the NYSE</text>
       </g>
       <g v-if="saved !== null && saved !== undefined" class="count">
         <circle cx="700" cy="196" r="22" />
@@ -379,6 +405,31 @@ text {
   stroke: #fff7fa;
   stroke-dasharray: 9 9;
 }
+.star {
+  fill: #fff;
+}
+.frieze {
+  fill: #6b5d45;
+  font-size: 6.4px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+/* The opening bell rings each time someone lists */
+.bell {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+.bell.ring {
+  animation: ring 0.25s ease-in-out 6 alternate;
+}
+@keyframes ring {
+  from {
+    transform: rotate(-22deg);
+  }
+  to {
+    transform: rotate(22deg);
+  }
+}
 .crack {
   fill: none;
   stroke: #081633;
@@ -447,6 +498,7 @@ text {
   .arrive,
   .splash,
   .bob,
+  .bell.ring,
   .plank.straw {
     animation: none;
   }

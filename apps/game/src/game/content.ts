@@ -38,7 +38,9 @@ export const INGREDIENT_INFO: Record<Ingredient, { name: string; plain: string; 
 }
 
 /** The one line everybody should be able to repeat. It stays on every phone. */
-export const MISSION = 'Give Tinsel, our AI elf, the right ingredients for each job, so every child gets the right present.'
+export const MISSION =
+  'Learn an AI skill. The better your team does, the better the bridge you build for your AI friends to make it across the other side. ' +
+  'The fate of the Fortune 500 is in your hands.'
 
 export const STORY =
   "We are Santa's workshop. It is Christmas Eve, the elves are swamped, " +
@@ -50,7 +52,7 @@ export const BRIEFING = [
   { title: 'Your mission', text: MISSION },
   {
     title: "Who's crossing",
-    text: 'Five AI characters are waiting to cross to the presents. Metal holds all five, wood three, straw one, and a hole nobody. Get 3 of the 5 across and you win.',
+    text: 'Five AI characters are waiting to cross to the New York Stock Exchange and IPO. Metal holds all five, wood three, straw one, and a hole nobody. Get 3 of the 5 across and you win.',
   },
 ]
 
