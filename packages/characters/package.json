@@ -1,0 +1,14 @@
+{
+  "name": "characters",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Makes the game's 3D kawaii characters with OpenAI's image model, in the style Clawd sets.",
+  "type": "module",
+  "scripts": {
+    "generate": "node cli.mjs generate",
+    "keep": "node cli.mjs keep"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6"
+  }
+}
