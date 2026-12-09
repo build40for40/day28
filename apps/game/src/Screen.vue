@@ -12,11 +12,12 @@ import {
   PLANK_LIMIT,
   PLANKS,
   PRACTICE,
+  ROLES,
   TICK_NAMES,
   WIN_AT,
 } from './game/content'
 import { crossing, current, grade, material, penHolder, ticks } from './game/engine'
-import type { Player } from './game/engine'
+import type { Role } from './game/content'
 import { countdown, storage, useRoom } from './room'
 
 const props = defineProps<{ code: string }>()
@@ -29,8 +30,8 @@ const state = computed(() => (game.value ? current(game.value) : null))
 const timer = computed(() => (game.value ? countdown(game.value.phaseEndsAt, now.value) : ''))
 const joinAt = `${location.host}${import.meta.env.BASE_URL}`.replace(/\/$/, '')
 
-/** True once a player has written something for every set of clues they hold. */
-const hasWritten = (player: Player) => player.roles.every((role) => state.value?.pieces[role]?.trim())
+/** The name of whoever holds that set of clues. */
+const holder = (role: Role) => game.value?.players.find((player) => player.roles.includes(role))?.name ?? 'Somebody'
 
 const host = (action: 'start' | 'next' | 'hint') => send('host', { hostKey, do: action })
 
@@ -135,7 +136,7 @@ const canHint = computed(
         <h3>Plank {{ game.plank + 1 }}: {{ plank.name }}. Watch it fail</h3>
         <div class="chat stack">
           <p v-for="(line, index) in plank.failure" :key="index" :class="['bubble', line.who]">
-            <span class="who">{{ line.who === 'agent' ? 'Our agent' : 'The lead' }}</span>
+            <span class="who">{{ line.who === 'agent' ? 'Tinsel, our AI elf' : 'At the house' }}</span>
             {{ line.text }}
           </p>
         </div>
@@ -147,11 +148,16 @@ const canHint = computed(
       <section v-else-if="game.phase === 'solo'" class="panel stack">
         <h3>Plank {{ game.plank + 1 }}: {{ plank.name }}. Solo</h3>
         <h2>{{ plank.builds }}</h2>
-        <p class="muted">Everyone writes their own bit on their phone. Your secret clues are for your eyes only.</p>
+        <p class="muted">
+          Everyone finishes one sentence on their phone. The answer is in your secret clues, which are for your eyes only.
+        </p>
         <ul class="pieces">
-          <li v-for="player in game.players" :key="player.id">
-            <strong>{{ player.name }}</strong>
-            <span :class="hasWritten(player) ? 'done' : 'muted'">{{ hasWritten(player) ? 'written' : 'thinking' }}</span>
+          <li v-for="role in ROLES" :key="role">
+            <strong>{{ plank.tasks[role].label }}</strong>
+            <span>{{ plank.tasks[role].starter }}</span>
+            <span :class="state.pieces[role]?.trim() ? 'done' : 'muted'">
+              {{ holder(role) }} {{ state.pieces[role]?.trim() ? 'has written' : 'is thinking' }}
+            </span>
           </li>
         </ul>
       </section>
@@ -160,7 +166,7 @@ const canHint = computed(
         <h3>Plank {{ game.plank + 1 }}: {{ plank.name }}. Collab</h3>
         <p>
           <strong>{{ penHolder(game)?.name ?? 'Somebody' }} holds the pen.</strong>
-          The plank only fits {{ PLANK_LIMIT }} characters, so cut, merge and agree.
+          Everyone's sentences are in, under their labels. Fix them together. The plank fits {{ PLANK_LIMIT }} characters.
         </p>
         <pre class="plank-text draft">{{ state.final || 'Nothing on the plank yet.' }}</pre>
         <p :class="['small', state.final.length > PLANK_LIMIT ? 'error' : 'muted']">
@@ -221,7 +227,7 @@ const canHint = computed(
         </template>
         <div v-if="game.phase === 'card'" class="stack card">
           <h3>Your Agent Card</h3>
-          <p class="muted">Swap Pram &amp; Circumstance for your own company and this is a first draft of your sales agent.</p>
+          <p class="muted">Swap the presents for your own work and this is how you brief any AI agent: who it is, what it knows and how you test it.</p>
           <article v-for="(item, index) in PLANKS" :key="item.name" class="stack">
             <h2>
               {{ index + 1 }} {{ item.name }}
@@ -310,7 +316,7 @@ const canHint = computed(
   border-top: 1px solid var(--line);
 }
 .pieces li {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto;
 }
 .big {
   font-size: 1.15rem;
@@ -358,6 +364,9 @@ const canHint = computed(
   border-top: 1px solid var(--line);
 }
 @media (max-width: 560px) {
+  .pieces li {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .pieces li,
   .ticks li,
   .babies li {

@@ -115,15 +115,18 @@ const result = computed(() => (game.value ? crossing(game.value) : null))
             </ul>
             <template v-if="game.phase === 'solo'">
               <label class="stack" :for="`piece-${role}`">
-                <strong>Your bit: {{ plank.tasks[role] }}</strong>
+                <strong>Your bit: {{ plank.tasks[role].label }}</strong>
+                <span>Finish this sentence. The answer is in your clues.</span>
+                <span class="quote starter">{{ plank.tasks[role].starter }}</span>
                 <textarea
                   :id="`piece-${role}`"
                   :value="pieces[role] ?? ''"
                   :maxlength="PLANK_LIMIT"
-                  placeholder="Use your clues. Write it the way you'd brief a new starter."
+                  :placeholder="plank.tasks[role].starter"
                   @input="typePiece(role, ($event.target as HTMLTextAreaElement).value)"
                 ></textarea>
               </label>
+              <p class="muted small">A strong answer has a name or a number in it, and a rule you could check.</p>
             </template>
           </section>
 
@@ -131,7 +134,7 @@ const result = computed(() => (game.value ? crossing(game.value) : null))
             <template v-if="holdsPen">
               <label class="stack" for="final-plank">
                 <strong>You hold the pen. Make it one plank.</strong>
-                <span class="small">Everyone's bits are in the box. Cut, merge and agree out loud.</span>
+                <span class="small">Everyone's sentences are in the box under their labels. Fix them together, out loud.</span>
                 <textarea
                   id="final-plank"
                   class="tall"
@@ -202,6 +205,10 @@ const result = computed(() => (game.value ? crossing(game.value) : null))
 }
 .cards li + li {
   margin-top: 6px;
+}
+.starter {
+  color: var(--text);
+  font-weight: 700;
 }
 .tall {
   min-height: 14rem;
