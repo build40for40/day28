@@ -1,0 +1,21 @@
+{
+  "name": "@day28/game",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The game itself: the curriculum, levels, rules, judging and the toddler's walk. Pure TypeScript, no I/O.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vitest": "^4.1.12"
+  }
+}

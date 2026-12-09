@@ -2,7 +2,7 @@
 
 Day 28 of 40 for 40, built live on Twitch on Wednesday 9 December 2026, a guest day. The problem is "Teams stuck learning AI", from our guest. Work is tracked on the Superthread `day28` board.
 
-- **Form factor:** a one-shot multiplayer web game for four players around a shared screen (TBC in detail).
+- **Form factor:** a one-shot multiplayer web game for four players, each on their own laptop like a Jackbox game. The MVP plays all four on one laptop; real multiplayer is the stretch goal.
 - **Live at:** https://build40for40.com/day28/.
 - **Licence:** MIT (`LICENSE`).
 
@@ -12,20 +12,24 @@ Shared 40 for 40 context, services and rules live in `../AGENTS.md`.
 
 A pnpm workspace, so the day can add artifacts without restructuring.
 
-- `apps/landing`: the landing page. Plain HTML in `public/day28/`, served as static assets by a Cloudflare Worker named `day28`. The folder is named after the URL path so the files match it.
-- `apps/`, `workers/` and `packages/`: where the day's other apps, Workers and shared code go.
+- `apps/game`: the game. Vue 3, TypeScript and Vite, built into `dist/day28/` and served with its API by a Cloudflare Worker named `day28` (`worker/index.ts`). The only route is `POST /day28/api/judge`, which asks Claude to rate one bridge piece.
+- `packages/game` (`@day28/game`): the game itself, as pure TypeScript with no I/O. The curriculum as data (`curriculum.ts`, from `docs/curriculum.md`), levels, the rules (`reduce.ts`), scoring, the judge's prompt and fake judge, and the toddler's walk (`walk.ts`).
+- `docs/curriculum.md`: the nine lessons and their questions, owned by Samira and Kieran. Change a lesson there first, then in `packages/game/src/curriculum.ts`.
+- `workers/`: empty until the game goes properly multiplayer (a Durable Object per room).
 
 `pnpm-workspace.yaml` lists the packages, the only lockfile is the root `pnpm-lock.yaml`, and the pnpm version is pinned in the root `package.json`. Run `pnpm install` from the root and `pnpm --filter <package> add <dep>` to add a dependency. Never npm or yarn, and never a `package-lock.json`. A new dependency with an install script needs an entry under `allowBuilds` in `pnpm-workspace.yaml`.
 
 ## Commands
 
-- `pnpm dev`: the landing page at http://localhost:8787/day28/.
-- `pnpm run deploy`: deploy the landing page as the `40for40` wrangler profile. CI does this on every push to `main`.
-- Run wrangler as `pnpm --filter landing wrangler <args>`, never `npx wrangler`.
+- `pnpm dev`: the game at http://localhost:5173/day28/, with the Worker's API behind it. Copy `apps/game/.dev.vars.example` to `.dev.vars` and add `ANTHROPIC_API_KEY` for Claude; without it the page uses the fake judge.
+- `pnpm test`: the rules' tests (`packages/game`) and the app's (`apps/game`).
+- `pnpm build`: type-check and build the game.
+- `pnpm run deploy`: build and deploy as the `40for40` wrangler profile. CI does this on every push to `main`.
+- Run wrangler as `pnpm --filter game wrangler <args>`, never `npx wrangler`.
 
 ## CI and CD
 
-`.github/workflows/ci.yml` runs on every PR and every push to `main`. PRs get a preview link in a comment once the Worker exists, which is after the first deploy. Pushes to `main` deploy the landing page. Deploys use the `CLOUDFLARE_API_TOKEN` organisation secret.
+`.github/workflows/ci.yml` runs on every PR and every push to `main`. PRs get a preview link in a comment once the Worker exists, which is after the first deploy. Every run tests and builds the game; pushes to `main` deploy it. Deploys use the `CLOUDFLARE_API_TOKEN` organisation secret and send `ANTHROPIC_API_KEY` (also an organisation secret) to the Worker.
 
 ## The problem
 
@@ -71,6 +75,14 @@ From the Superthread page "Day28 Plan & Brief", under "Day 28" (board `day28`).
 - How the building blocks split across four players, and what the game master does.
 - Scoring details, and how long a round lasts.
 
+## How the game works
+
+A toddler walks to Santa and meets one gap per lesson. Each gap has as many bridge pieces as its lesson needs (two to five today), and players claim pieces from a shared pool, so one player can build several. A player writes their piece of the sales agent, Claude judges it as metal, wood or straw, and once every piece is built the team sends the toddler. Straw gives way: the toddler falls, the straw pieces go back to their builders and the team tries again. That's the curriculum's loop of watching a failure, working out why and rerunning. Hints cost a point, falls cost two.
+
 ## Decided
 
-Don't record architecture, design or tech choices here until the team has made them.
+- **MVP is one laptop.** All four players share one browser and take turns with the "Playing as" buttons. Real multiplayer (each player on their own laptop) is the stretch goal.
+- **Screens talk only to a `Room`** (`apps/game/src/room/room.ts`): they read `state` and `send` actions. `createLocalRoom` runs the rules in the browser and saves to `localStorage`. Real multiplayer is a remote room with the same shape: a Durable Object in `workers/` running the same `reduce`, with WebSockets carrying actions in and state out.
+- **The rules are one pure function**, `reduce(state, action)`, with no clocks or I/O: actions carry their own times. Judging and ending a crossing are the room's jobs, not the rules'.
+- **Build, then cross.** The toddler only walks once every piece of the gap is built, and the walk is deterministic, so every screen can play the same walk from a shared start time.
+- **The judge is Claude Haiku 5.5.** With no key, or `?fake` in the address, a fake judge rates answers by length so the game still plays.

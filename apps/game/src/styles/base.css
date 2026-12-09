@@ -1,0 +1,74 @@
+:root {
+  --night: #0f1b33;
+  --night-2: #18284a;
+  --snow: #f7f9fc;
+  --ink: #14213d;
+  --muted: #5b6b88;
+  --line: #d6deea;
+  --red: #c8102e;
+  --green: #1f7a4d;
+  --gold: #e8b33c;
+  --straw: #e9cf6b;
+  --wood: #9c6b3f;
+  --metal: #8a97a8;
+  --radius: 12px;
+  color-scheme: light;
+  font-family: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.45;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--night);
+  color: var(--snow);
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  margin: 0 0 0.5rem;
+}
+
+button {
+  font: inherit;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  background: var(--red);
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button.quiet {
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+input,
+textarea {
+  font: inherit;
+  width: 100%;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  padding: 0.5rem 0.65rem;
+  color: var(--ink);
+  background: white;
+}
+
+textarea {
+  min-height: 5.5rem;
+  resize: vertical;
+}

@@ -21,11 +21,13 @@ jobs:
     steps:
       - uses: build40for40/actions/setup@v1
         id: setup
-      - run: pnpm --filter landing exec wrangler deploy --dry-run
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm --filter game exec wrangler deploy --dry-run
       - uses: build40for40/actions/preview-worker@v1
         with:
           api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          working-directory: apps/landing
+          working-directory: apps/game
           path: /day28/
           package-manager: ${{ steps.setup.outputs.package-manager }}
 
@@ -39,8 +41,12 @@ jobs:
     steps:
       - uses: build40for40/actions/setup@v1
         id: setup
+      - run: pnpm build
       - uses: build40for40/actions/deploy-worker@v1
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         with:
           api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          working-directory: apps/landing
+          working-directory: apps/game
+          secrets: ANTHROPIC_API_KEY
           package-manager: ${{ steps.setup.outputs.package-manager }}
