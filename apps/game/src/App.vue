@@ -48,7 +48,7 @@ function join() {
     <section class="stack">
       <h3>Mission</h3>
       <p class="big">{{ MISSION }}</p>
-      <p>{{ STORY }} Every baby is a customer. Get 7 of the 10 across the bridge and you win.</p>
+      <p>{{ STORY }} Every baby is waiting for a present. Get 7 of the 10 across the bridge and you win.</p>
     </section>
 
     <section class="stack">

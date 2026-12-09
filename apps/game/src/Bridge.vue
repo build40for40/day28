@@ -27,11 +27,11 @@ const waiting = computed(() => BABIES.length - (props.saved ?? 0))
 
 <template>
   <div class="bridge">
-    <svg viewBox="0 62 760 168" role="img" aria-label="The bridge: the planks between the queue of babies and a booked call">
+    <svg viewBox="0 62 760 168" role="img" aria-label="The bridge: the planks between the queue of babies and their presents">
       <rect class="bank" x="0" y="120" width="120" height="110" />
       <rect class="bank" x="640" y="120" width="120" height="110" />
       <text class="label" x="12" y="146">THE QUEUE</text>
-      <text class="label" x="652" y="146">BOOKED CALL</text>
+      <text class="label" x="652" y="146">THE PRESENTS</text>
       <circle v-for="n in Math.min(waiting, 4)" :key="n" class="baby" :cx="24 + (n - 1) * 28" cy="104" r="9" />
       <text v-if="saved" class="count" x="700" y="110" text-anchor="middle">{{ saved }}</text>
       <g v-for="(plank, index) in planks" :key="plank.name">

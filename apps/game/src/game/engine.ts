@@ -107,10 +107,11 @@ export function penHolder(game: Game): Player | undefined {
   return game.players[game.plank % game.players.length]
 }
 
-/** What the pen holder starts the collab with: everyone's piece, in role order. */
-export function draftFromPieces(state: PlankState): string {
-  return ROLES.map((role) => state.pieces[role]?.trim())
-    .filter(Boolean)
+/** What the pen holder starts the collab with: every finished sentence under its label, in order. */
+export function draftFromPieces(game: Game): string {
+  const { tasks } = PLANKS[game.plank]!
+  return ROLES.filter((role) => current(game).pieces[role]?.trim())
+    .map((role) => `${tasks[role].label.toUpperCase()}: ${current(game).pieces[role]!.trim()}`)
     .join('\n')
 }
 
@@ -130,7 +131,7 @@ export function next(game: Game, now: number): boolean {
       enter(game, 'solo', now)
       return false
     case 'solo':
-      current(game).final = draftFromPieces(current(game))
+      current(game).final = draftFromPieces(game)
       enter(game, 'collab', now)
       return false
     case 'collab':

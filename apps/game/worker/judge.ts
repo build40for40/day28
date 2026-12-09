@@ -15,7 +15,7 @@ const tick = z.object({
 const verdictSchema = z.object({ specific: tick, grounded: tick, checkable: tick })
 
 const INSTRUCTIONS =
-  'You are the judge in a party game where four colleagues learn to build a sales agent. ' +
+  'You are the judge in a party game where four colleagues learn to brief an AI agent, here an AI elf that delivers presents. ' +
   'They have written one building block of the agent and you decide what their plank is made of. ' +
   'Give three ticks, each a pass or a fail with one short reason:\n' +
   '- specific: it names who, what and the limit, in words a stranger could act on.\n' +
