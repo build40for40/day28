@@ -1,6 +1,6 @@
 /** The rules of the game as pure functions, shared by the room Worker, the fake API and the tests. */
 
-import { BABIES, BONUS_POINTS, BUILDS, HINT_COST, INGREDIENTS, INGREDIENT_INFO, MATERIALS, OWN_LIMIT, WIN_AT } from './content'
+import { BONUS_POINTS, BUILDS, CROSSERS, HINT_COST, HOLDS, INGREDIENTS, INGREDIENT_INFO, MATERIALS, OWN_LIMIT, WIN_AT } from './content'
 import type { Ingredient, Material } from './content'
 
 export type Phase = 'lobby' | 'mission' | 'learn' | 'solo' | 'collab' | 'running' | 'result' | 'crossing' | 'card'
@@ -334,7 +334,7 @@ export interface Crossing {
   weakest: number
   /** The ingredient of the weakest plank, or null when nothing was built. */
   weakestPlank: Ingredient | null
-  /** One entry per baby, in queue order. */
+  /** One entry per character in the line up, in order: true across, false in the river. */
   across: boolean[]
   saved: number
   bonus: number
@@ -346,7 +346,9 @@ export interface Crossing {
 export function crossing(game: Game): Crossing {
   const built = bridge(game)
   const weakest = built.length ? Math.min(...built.map((plank) => plank.grade)) : 0
-  const across = BABIES.map((baby) => baby.weight <= weakest)
+  // The weakest plank holds this many, then breaks, and a broken plank is a hole for everyone after.
+  const holds = HOLDS[weakest as 0 | 1 | 2 | 3] ?? 0
+  const across = Array.from({ length: CROSSERS }, (_, place) => place < holds)
   const saved = across.filter(Boolean).length
   const state = current(game)
   const bonus = state.done ? outcome(game.build, state.pieces).bonus : 0

@@ -49,8 +49,8 @@ export const BRIEFING = [
   { title: 'Who we are', text: STORY },
   { title: 'Your mission', text: MISSION },
   {
-    title: 'The babies',
-    text: 'Every baby is waiting for a present on the far side. Each thing you build well is a strong plank. Get 7 of the 10 across and you win.',
+    title: "Who's crossing",
+    text: 'Five AI characters are waiting to cross to the presents. Metal holds all five, wood three, straw one, and a hole nobody. Get 3 of the 5 across and you win.',
   },
 ]
 
@@ -229,31 +229,21 @@ export const MATERIAL_NAMES: Record<Material, string> = {
 
 /** Asking the screen to show the recipe costs this many points. */
 export const HINT_COST = 5
+
 /** A good card for an ingredient that helps but isn't needed. */
 export const BONUS_POINTS = 2
 
-export interface Baby {
-  name: string
-  /** 1 light, 2 medium, 3 heavy. A plank holds a baby when its grade is at least the baby's weight. */
-  weight: 1 | 2 | 3
-  /** What is waiting for the elf at this baby's house. */
-  lead: string
-}
+/** How many characters line up for each crossing. */
+export const CROSSERS = 5
 
-export const BABIES: Baby[] = [
-  { name: 'Baby Ada', weight: 1, lead: 'Asleep, on the Nice List, present wrapped' },
-  { name: 'Baby Bo', weight: 1, lead: 'Lives in London with a big chimney' },
-  { name: 'Baby Cy', weight: 2, lead: 'No chimney at this house' },
-  { name: 'Baby Dot', weight: 1, lead: 'Under 5 and hoping for a teddy' },
-  { name: 'Baby Eli', weight: 2, lead: 'There is a dog in the hall' },
-  { name: 'Baby Fay', weight: 3, lead: 'The greedy one' },
-  { name: 'Baby Gus', weight: 1, lead: 'Left out a mince pie' },
-  { name: 'Baby Hal', weight: 2, lead: 'Still wide awake' },
-  { name: 'Baby Ivy', weight: 2, lead: 'Moved house in November' },
-  { name: 'Baby Jo', weight: 3, lead: 'The trickster' },
-]
+/**
+ * How many characters a plank holds before it breaks, by grade: a hole, straw, wood, metal.
+ * A broken plank is a hole, so everyone after the one who broke it falls in the river too.
+ */
+export const HOLDS = [0, 1, 3, 5] as const
 
-export const WIN_AT = 7
+/** Across to win: a wood bridge is enough, straw isn't. */
+export const WIN_AT = 3
 
 /** A line a player writes themselves can be this long. */
 export const OWN_LIMIT = 140

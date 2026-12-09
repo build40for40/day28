@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import Bridge from './Bridge.vue'
 import Matrix from './Matrix.vue'
 import {
-  BABIES,
+  CROSSERS,
   BRIEFING,
   BUILDS,
   HINT_COST,
@@ -15,6 +15,7 @@ import {
   MISSION,
   WIN_AT,
 } from './game/content'
+import { lineUp } from './game/cast'
 import { bridge, crossing, current, maker, material, outcome, pieceText } from './game/engine'
 import { countdown, storage, useRoom } from './room'
 
@@ -53,11 +54,13 @@ const planks = computed(() => (game.value ? bridge(game.value) : []))
 const needed = computed(() => (build.value ? INGREDIENTS.filter((key) => build.value!.recipe[key] === 'need') : []))
 
 const result = computed(() => (game.value ? crossing(game.value) : null))
-/** How many babies have had their go, one every second and a half. */
+/** Who's crossing this game, in order. */
+const line = computed(() => (game.value ? lineUp(game.value.code, game.value.build) : []))
+/** How many characters have had their go, one every second and a half. */
 const revealed = computed(() => {
-  if (!game.value || game.value.phase === 'card') return BABIES.length
+  if (!game.value || game.value.phase === 'card') return CROSSERS
   if (game.value.phase !== 'crossing') return 0
-  return Math.min(BABIES.length, Math.floor((now.value - game.value.phaseStartedAt) / 1500))
+  return Math.min(CROSSERS, Math.floor((now.value - game.value.phaseStartedAt) / 1500))
 })
 const savedSoFar = computed(() => result.value?.across.slice(0, revealed.value).filter(Boolean).length ?? 0)
 
@@ -72,7 +75,7 @@ const nextLabel = computed(() => {
     case 'collab':
       return 'Lock it and run it'
     case 'result':
-      return 'Send the babies across'
+      return 'Send them across'
     case 'crossing':
       return 'Show what we learned'
     case 'card':
@@ -247,22 +250,22 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
         <template v-if="game.phase === 'crossing'">
           <h3>The crossing</h3>
           <ol class="babies">
-            <li v-for="(baby, index) in BABIES" :key="baby.name" :class="{ waiting: index >= revealed }">
+            <li v-for="(character, index) in line" :key="index" :class="{ waiting: index >= revealed }">
               <span class="dot" :class="index < revealed ? (result.across[index] ? 'done' : 'error') : 'muted'">
                 {{ index < revealed ? (result.across[index] ? '✓' : '✗') : '·' }}
               </span>
-              <strong>{{ baby.name }}</strong>
-              <span class="muted">{{ baby.lead }}</span>
+              <strong>{{ character.name }}</strong>
+              <span class="muted">{{ character.fact }}</span>
             </li>
           </ol>
         </template>
-        <template v-if="revealed >= BABIES.length">
-          <h1>{{ result.won ? 'You did it.' : 'Not this time.' }} {{ result.saved }} of {{ BABIES.length }} across.</h1>
+        <template v-if="revealed >= CROSSERS">
+          <h1>{{ result.won ? 'You did it.' : 'Not this time.' }} {{ result.saved }} of {{ CROSSERS }} across.</h1>
           <p>
-            <strong>{{ result.score }} points:</strong> {{ result.saved }} babies at 10 each, plus {{ result.bonus }} for nice
+            <strong>{{ result.score }} points:</strong> {{ result.saved }} across at 10 each, plus {{ result.bonus }} for nice
             touches, minus {{ result.hintCost }} for hints. You needed {{ WIN_AT }} across to win.
           </p>
-          <p v-if="result.saved < BABIES.length && result.weakestPlank">
+          <p v-if="result.saved < CROSSERS && result.weakestPlank">
             The weakest plank was <strong>{{ INGREDIENT_INFO[result.weakestPlank].name }}</strong>. A bridge is only as strong
             as that one.
           </p>
