@@ -1,0 +1,12 @@
+Render one cute character for a cheerful party game, as a 3D kawaii vinyl designer toy.
+
+House style: the first reference image is Clawd, and it sets the style for the whole cast. Match its material, lighting, softness and level of detail exactly: soft-touch vinyl with a satin sheen and a gentle glow, every edge softened with a generous rounded bevel so it looks squishy and huggable, warm studio lighting, big-head small-body toy proportions. Do not copy Clawd's shape or colour unless this character is Clawd.
+
+Any other reference images show this character. Use them only for its shape, colours and accessories. Ignore their backgrounds, text, people, screens and props.
+
+The character:
+{{look}}
+
+It will be shown small, about 100 pixels tall, so keep the silhouette bold and simple, and make any accessory (hat, glasses, headphones) big and chunky enough to read at that size. Two simple eyes unless the character says otherwise.
+
+Framing: one character only, full body, centred, front three-quarter view, standing. Transparent background, no ground, no shadow, nothing else in the image. No text, no logos, no letters, no watermark.
