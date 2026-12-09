@@ -98,7 +98,7 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
       <section v-if="game.phase === 'lobby'" class="panel stack">
         <h1>Get the babies across the bridge</h1>
         <p><strong>The mission:</strong> {{ MISSION }}</p>
-        <h3>What are we building today?</h3>
+        <h3>What are we building today? Pick one to start</h3>
         <div class="picks">
           <button
             v-for="(item, index) in BUILDS"
@@ -272,7 +272,7 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
 
       <footer v-if="hostKey" class="row controls">
         <button v-if="game.phase === 'lobby'" class="go" :disabled="!game.players.length || !game.picked" @click="host('start')">
-          Start the game
+          {{ !game.picked ? 'Pick what to build first' : !game.players.length ? 'Waiting for players' : 'Start the game' }}
         </button>
         <button v-if="nextLabel" class="go" @click="host('next')">{{ nextLabel }}</button>
         <button v-if="['solo', 'collab'].includes(game.phase) && !state.hint" @click="host('hint')">
