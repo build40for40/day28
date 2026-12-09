@@ -2,9 +2,12 @@ import { DurableObject } from 'cloudflare:workers'
 
 import { handleRoom, isRoomCode, roomCode } from '../src/game/api'
 import type { Room as RoomState } from '../src/game/api'
+import { applyRun } from '../src/game/engine'
+import { runTinsel } from './tinsel'
 
 interface Env {
   ROOM: DurableObjectNamespace<Room>
+  ANTHROPIC_API_KEY?: string
 }
 
 const API = '/day28/play/api'
@@ -59,6 +62,20 @@ export class Room extends DurableObject<Env> {
       { code: url.searchParams.get('code') ?? '', hostKey: crypto.randomUUID() },
     )
     if (reply.save && reply.room) await this.ctx.storage.put('room', reply.room)
+    if (reply.run) this.ctx.waitUntil(this.run())
     return Response.json(reply.body, { status: reply.status })
+  }
+
+  private async run() {
+    const before = await this.ctx.storage.get<RoomState>('room')
+    if (!before || before.game.phase !== 'running') return
+    const build = before.game.build
+    const result = await runTinsel(this.env.ANTHROPIC_API_KEY, build, before.game.builds[build]!.pieces)
+
+    // The timeout may have moved the game on while Claude was thinking, so look again before writing.
+    const after = await this.ctx.storage.get<RoomState>('room')
+    if (!after || after.game.phase !== 'running' || after.game.build !== build) return
+    applyRun(after.game, result, Date.now())
+    await this.ctx.storage.put('room', after)
   }
 }

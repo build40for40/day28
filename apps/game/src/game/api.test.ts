@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { handleRoom, isRoomCode, roomCode } from './api'
 import type { Room, RoomView } from './api'
-import { BUILDS } from './content'
+import { RUN_TIMEOUT_MS } from './engine'
 
 const fresh = { code: 'ABCD', hostKey: 'secret' }
 
@@ -25,7 +25,7 @@ describe('the room API', () => {
   })
 
   it('turns away a room saved by an older version of the game', () => {
-    const old = { game: { code: 'ABCD', phase: 'solo', planks: [] }, hostKey: 'secret' } as unknown as Room
+    const old = { game: { code: 'ABCD', phase: 'solo', builds: [{ played: [] }] }, hostKey: 'secret' } as unknown as Room
     expect(handleRoom(old, 'GET', '', {}, 0, fresh).status).toBe(410)
   })
 
@@ -38,17 +38,29 @@ describe('the room API', () => {
     expect((reply.body as RoomView).game.phase).toBe('mission')
   })
 
-  it('plays a card from a phone and runs the job from the main screen', () => {
+  it('takes a piece from a phone, shows it to everyone, and asks for a run when the build is locked', () => {
     const room = newRoom()
     handleRoom(room, 'POST', 'join', { playerId: 'p0', name: 'Sam' }, 0, fresh)
     for (const action of ['start', 'next', 'next']) host(room, action)
-    const card = BUILDS[0]!.cards[0]!.id
-    const played = handleRoom(room, 'POST', 'play', { playerId: 'p0', cardId: card }, 0, fresh)
-    expect(played.save).toBe(true)
-    expect((played.body as RoomView).game.builds[0]!.played).toEqual([card])
-    expect(handleRoom(room, 'POST', 'play', { playerId: 'nobody', cardId: card }, 0, fresh).status).toBe(409)
-    const ran = host(room, 'next')
-    expect((ran.body as RoomView).game.phase).toBe('result')
+    const made = handleRoom(room, 'POST', 'piece', { playerId: 'p0', ingredient: 'model', card: 'p-model' }, 0, fresh)
+    expect(made.save).toBe(true)
+    expect((made.body as RoomView).game.builds[0]!.pieces.model).toEqual({ card: 'p-model' })
+    expect(handleRoom(room, 'POST', 'piece', { playerId: 'nobody', ingredient: 'model', card: 'p-model' }, 0, fresh).status).toBe(409)
+    expect(handleRoom(room, 'POST', 'piece', { playerId: 'p0', ingredient: 'gravy', card: 'p-model' }, 0, fresh).status).toBe(400)
+    expect(host(room, 'next').run).toBe(false)
+    const locked = host(room, 'next')
+    expect(locked.run).toBe(true)
+    expect((locked.body as RoomView).game.phase).toBe('running')
+  })
+
+  it('lets the cards speak when Tinsel takes too long', () => {
+    const room = newRoom()
+    handleRoom(room, 'POST', 'join', { playerId: 'p0', name: 'Sam' }, 0, fresh)
+    for (const action of ['start', 'next', 'next', 'next', 'next']) host(room, action)
+    expect(room.game.phase).toBe('running')
+    const later = handleRoom(room, 'GET', '', {}, RUN_TIMEOUT_MS + 1, fresh)
+    expect((later.body as RoomView).game.phase).toBe('result')
+    expect(room.game.builds[0]!.run).toBeNull()
   })
 
   it("doesn't save when a read changes nothing", () => {
