@@ -28,7 +28,7 @@ describe('the room API', () => {
     expect(handleRoom(room, 'POST', 'host', { hostKey: 'guess', do: 'start' }, 0, fresh).status).toBe(403)
     const reply = handleRoom(room, 'POST', 'host', { hostKey: 'secret', do: 'start' }, 0, fresh)
     expect(reply.status).toBe(200)
-    expect((reply.body as RoomView).game.phase).toBe('watch')
+    expect((reply.body as RoomView).game.phase).toBe('mission')
   })
 
   it('explains a broken rule in plain words', () => {
@@ -42,9 +42,7 @@ describe('the room API', () => {
     handleRoom(room, 'POST', 'join', { playerId: 'p0', name: 'Sam' }, 0, fresh)
     const host = (action: string) => handleRoom(room, 'POST', 'host', { hostKey: 'secret', do: action }, 0, fresh)
     host('start')
-    host('next')
-    host('next')
-    host('next')
+    for (let step = 0; step < 4; step++) host('next') // practice, watch, solo, collab
     const locked = handleRoom(room, 'POST', 'final', { playerId: 'p0', text: 'Our plank.', lock: true }, 0, fresh)
     expect(locked.judge).toBe(true)
     expect(room.game.phase).toBe('judging')

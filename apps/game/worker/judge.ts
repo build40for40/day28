@@ -2,7 +2,7 @@ import { createAnthropic } from '@ai-sdk/anthropic'
 import { generateText, Output } from 'ai'
 import { z } from 'zod'
 
-import { PLANKS, ROLES, ROLE_NAMES, STORY } from '../src/game/content'
+import { MISSION, PLANKS, ROLES, STORY } from '../src/game/content'
 import type { Verdict } from '../src/game/engine'
 import { rulesJudge } from '../src/game/rules-judge'
 
@@ -26,9 +26,9 @@ const INSTRUCTIONS =
 
 function prompt(plankIndex: number, text: string) {
   const plank = PLANKS[plankIndex]!
-  const cards = ROLES.map((role) => `${ROLE_NAMES[role]}: ${plank.cards[role].join(' ')}`).join('\n')
+  const cards = ROLES.map((role, index) => `Clue card ${index + 1}: ${plank.cards[role].join(' ')}`).join('\n')
   return (
-    `The story: ${STORY}\n\n` +
+    `The story: ${STORY} The team's mission: ${MISSION}\n\n` +
     `Plank ${plankIndex + 1}, ${plank.name}. What a good one has: ${plank.rubric}\n\n` +
     `The facts on the team's private cards:\n${cards}\n\n` +
     `<plank>\n${text}\n</plank>`

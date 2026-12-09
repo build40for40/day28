@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
-import { MATERIAL_NAMES, PLANK_LIMIT, PLANKS, ROLE_BLURBS, ROLE_NAMES } from './game/content'
+import { MATERIAL_NAMES, MISSION, PLANK_LIMIT, PLANKS } from './game/content'
 import type { Role } from './game/content'
 import { crossing, current, grade, material, penHolder } from './game/engine'
 import { countdown, storage, useRoom } from './room'
@@ -86,37 +86,41 @@ const result = computed(() => (game.value ? crossing(game.value) : null))
 
       <template v-else>
         <section class="panel stack">
-          <h3>You are</h3>
-          <div v-for="role in me.roles" :key="role">
-            <strong>{{ ROLE_NAMES[role] }}</strong>
-            <p class="small">{{ ROLE_BLURBS[role] }}</p>
-          </div>
+          <h3>The mission</h3>
+          <p class="small">{{ MISSION }}</p>
         </section>
 
-        <section v-if="game.phase === 'watch'" class="panel stack">
+        <section v-if="game.phase === 'mission' || game.phase === 'practice'" class="panel stack">
           <h2>Look up.</h2>
-          <p>Our agent is about to lose a lead on the main screen. Plank {{ game.plank + 1 }}: {{ plank.name }}.</p>
+          <p>
+            {{
+              game.phase === 'mission'
+                ? 'The main screen has the mission and how a round works.'
+                : 'Practice round: a lazy answer and a good one. Nothing to type yet.'
+            }}
+          </p>
         </section>
 
-        <section v-else-if="game.phase === 'question'" class="panel stack">
-          <h3>Say it out loud</h3>
-          <h2 class="quote">{{ plank.question }}</h2>
+        <section v-else-if="game.phase === 'watch'" class="panel stack">
+          <h2>Look up.</h2>
+          <p>Our agent is messing up a chat on the main screen. Plank {{ game.plank + 1 }}: {{ plank.name }}.</p>
+          <p class="quote">{{ plank.question }}</p>
         </section>
 
         <template v-else-if="game.phase === 'solo' || game.phase === 'collab'">
           <section v-for="role in me.roles" :key="role" class="panel stack">
-            <h3>{{ ROLE_NAMES[role] }}: your private cards</h3>
+            <h3>Your secret clues{{ me.roles.length > 1 ? `, set ${me.roles.indexOf(role) + 1}` : '' }}</h3>
             <ul class="cards">
               <li v-for="card in plank.cards[role]" :key="card">{{ card }}</li>
             </ul>
             <template v-if="game.phase === 'solo'">
               <label class="stack" :for="`piece-${role}`">
-                <strong>{{ plank.tasks[role] }}</strong>
+                <strong>Your bit: {{ plank.tasks[role] }}</strong>
                 <textarea
                   :id="`piece-${role}`"
                   :value="pieces[role] ?? ''"
                   :maxlength="PLANK_LIMIT"
-                  placeholder="Write it the way you'd brief a new starter."
+                  placeholder="Use your clues. Write it the way you'd brief a new starter."
                   @input="typePiece(role, ($event.target as HTMLTextAreaElement).value)"
                 ></textarea>
               </label>
@@ -127,7 +131,7 @@ const result = computed(() => (game.value ? crossing(game.value) : null))
             <template v-if="holdsPen">
               <label class="stack" for="final-plank">
                 <strong>You hold the pen. Make it one plank.</strong>
-                <span class="small">Everyone's pieces are below. Cut, merge and agree out loud.</span>
+                <span class="small">Everyone's bits are in the box. Cut, merge and agree out loud.</span>
                 <textarea
                   id="final-plank"
                   class="tall"
@@ -146,7 +150,7 @@ const result = computed(() => (game.value ? crossing(game.value) : null))
             </template>
             <template v-else>
               <h2>{{ penHolder(game)?.name ?? 'Somebody' }} holds the pen.</h2>
-              <p>Tell them what's on your cards. They can't see them, and the judge will check.</p>
+              <p>Tell them what's in your clues. They can't see them, and the judge will check.</p>
             </template>
           </section>
         </template>

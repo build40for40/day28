@@ -29,14 +29,15 @@ function started(players: number): Game {
   const game = createGame('ABCD', 0)
   for (let index = 0; index < players; index++) join(game, `p${index}`, `Player ${index}`)
   start(game, 0)
+  next(game, 0) // practice
+  next(game, 0) // watch
   return game
 }
 
 /** Plays one plank from the watch to the result, with the given number of ticks. */
 function playPlank(game: Game, passes: number) {
-  next(game, 0) // question
   next(game, 0) // solo
-  setPiece(game, penHolder(game)!.id, PLANKS[game.plank]!.lead, 'Our plank.')
+  setPiece(game, penHolder(game)!.id, penHolder(game)!.roles[0]!, 'Our plank.')
   next(game, 0) // collab
   expect(next(game, 0)).toBe(true) // judging
   applyVerdict(game, verdict(passes), 0)
@@ -71,24 +72,32 @@ describe('joining and roles', () => {
 })
 
 describe('a plank', () => {
-  it('runs watch, question, solo, collab on the clock and then waits for the judge', () => {
+  it('waits for the host through the mission and the practice round', () => {
+    const game = createGame('ABCD', 0)
+    join(game, 'p0', 'Sam')
+    start(game, 0)
+    expect(game.phase).toBe('mission')
+    expect(tick(game, 999_000)).toBe(false)
+    expect(game.phase).toBe('mission')
+    next(game, 0)
+    expect(game.phase).toBe('practice')
+  })
+
+  it('runs watch, solo and collab on the clock and then waits for the judge', () => {
     const game = started(4)
     expect(game.phase).toBe('watch')
-    tick(game, 30_000)
-    expect(game.phase).toBe('question')
-    tick(game, 60_000)
+    tick(game, 45_000)
     expect(game.phase).toBe('solo')
-    tick(game, 180_000)
+    tick(game, 165_000)
     expect(game.phase).toBe('collab')
-    expect(tick(game, 360_000)).toBe(true)
+    expect(tick(game, 345_000)).toBe(true)
     expect(game.phase).toBe('judging')
     expect(tick(game, 999_000)).toBe(false)
     expect(game.phase).toBe('judging')
   })
 
-  it("only lets players write their own role's piece, and only the lead hold the pen", () => {
+  it('only lets players write from their own clues, and only the pen holder edit the plank', () => {
     const game = started(4)
-    next(game, 0)
     next(game, 0)
     expect(() => setPiece(game, 'p1', 'briefer', 'Not mine')).toThrow(RuleError)
     setPiece(game, 'p0', 'briefer', 'Friendly neighbour.')
@@ -101,7 +110,6 @@ describe('a plank', () => {
 
   it('cuts an overlong plank to the limit when the clock runs out', () => {
     const game = started(1)
-    next(game, 0)
     next(game, 0)
     next(game, 0)
     setFinal(game, 'p0', 'x'.repeat(PLANK_LIMIT + 50))
@@ -120,7 +128,6 @@ describe('scoring', () => {
   it('caps a plank at wood after the third hint', () => {
     const game = started(1)
     next(game, 0)
-    next(game, 0)
     takeHint(game)
     takeHint(game)
     takeHint(game)
@@ -134,13 +141,13 @@ describe('scoring', () => {
 
   it('lets the weakest plank decide the crossing', () => {
     const game = started(1)
-    for (const passes of [3, 3, 2, 3, 3]) {
+    for (const passes of [3, 2, 3]) {
       playPlank(game, passes)
       next(game, 0)
     }
     expect(game.phase).toBe('crossing')
     const result = crossing(game)
-    expect(result.weakestPlank).toBe(2)
+    expect(result.weakestPlank).toBe(1)
     expect(result.saved).toBe(8)
     expect(result.won).toBe(true)
     expect(result.score).toBe(80)
@@ -163,9 +170,18 @@ describe('scoring', () => {
   it('takes hints off the score', () => {
     const game = started(1)
     next(game, 0)
-    next(game, 0)
     takeHint(game)
     takeHint(game)
     expect(crossing(game).hintCost).toBe(7)
+  })
+})
+
+describe('the pen', () => {
+  it('goes round the table, one player per plank', () => {
+    const game = started(2)
+    expect(penHolder(game)!.id).toBe('p0')
+    playPlank(game, 3)
+    next(game, 0)
+    expect(penHolder(game)!.id).toBe('p1')
   })
 })

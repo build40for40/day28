@@ -44,10 +44,10 @@ function join() {
     <div class="logo"><span class="a">40</span><span class="b">(</span><span class="c">40</span><span class="b">)</span></div>
     <h1>Get the babies across the bridge</h1>
     <p>
-      A game for four colleagues and one big screen. You build a sales agent one plank at a time. Every baby is a lead. A
-      lazy plank is made of straw, and babies are heavy.
+      A game for four colleagues and one big screen. Together you write the instructions for an AI sales agent, one plank
+      at a time. Every baby is a customer. A lazy plank is made of straw, and babies are heavy.
     </p>
-    <p class="muted small">About 45 minutes. Bring a phone each. No babies are harmed.</p>
+    <p class="muted small">About 20 minutes. Bring a phone each. No babies are harmed.</p>
 
     <form class="panel stack" @submit.prevent="join">
       <h2>On your phone</h2>
