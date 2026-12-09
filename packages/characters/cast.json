@@ -14,7 +14,8 @@
     "maker": "Waymo (Alphabet)",
     "weight": "heavy",
     "fact": "A robotaxi with nobody in the driver's seat. Waymo gives paid rides on its own in several US cities, and says London is next.",
-    "look": "A Waymo self-driving car reimagined as a chubby toy car: a short, round, squashed white electric SUV with a big bubbly cabin, dark tinted windows, chunky black wheels and a cheerful little face. Two big friendly eyes on the windscreen. On the roof, its signature sensor tower: a wide round white disc on a short rack with a black spinning dome on top and a thin sky-blue light band around it, made big and proud like a little hat. Small black camera pods on the front corners like cheeks. Clean glossy white body. No text, no lettering, no brand names on the car."
+    "look": "A Waymo self-driving car reimagined as a chubby toy car: a short, round, squashed white electric SUV with a big bubbly cabin, dark tinted windows, chunky black wheels and a cheerful little face. Two big friendly eyes on the windscreen. On the roof, its signature sensor tower: a wide round white disc on a short rack with a black spinning dome on top and a thin sky-blue light band around it, made big and proud like a little hat. Small black camera pods on the front corners like cheeks. Clean glossy white body. No text, no lettering, no brand names on the car.",
+    "scale": 0.8
   },
   {
     "id": "spot",
@@ -22,7 +23,8 @@
     "maker": "Boston Dynamics",
     "weight": "heavy",
     "fact": "A four-legged robot dog that walks round factories and building sites on its own, reading gauges and spotting problems before people do.",
-    "look": "Spot, the yellow robot dog, reimagined as a chubby toy puppy robot: a short, rounded, boxy bright yellow body like a loaf, a squarish yellow head block at the front with a black camera panel as its face showing two big friendly glowing eyes, and four legs, each with a rounded yellow upper leg and a slim black lower leg ending in a round black rubber foot. Stands proudly on all four legs, head slightly tilted like a curious puppy. A few tiny green status lights on the face. Glossy yellow and matte black only. No text, no lettering, no brand names on the robot."
+    "look": "Spot, the yellow robot dog, reimagined as a chubby toy puppy robot: a short, rounded, boxy bright yellow body like a loaf, a squarish yellow head block at the front with a black camera panel as its face showing two big friendly glowing eyes, and four legs, each with a rounded yellow upper leg and a slim black lower leg ending in a round black rubber foot. Stands proudly on all four legs, head slightly tilted like a curious puppy. A few tiny green status lights on the face. Glossy yellow and matte black only. No text, no lettering, no brand names on the robot.",
+    "scale": 0.8
   },
   {
     "id": "deepseek",
@@ -40,7 +42,7 @@
     "weight": "light",
     "fact": "The paperclip from Microsoft Office 97 who popped up to ask if you were writing a letter. The great grandparent of every AI assistant, and Microsoft's new Copilot character Mico still turns into him if you tap it enough times.",
     "look": "Clippy, the Microsoft Office paperclip helper, reimagined as a chubby toy: one paperclip bent into its classic shape, made of a thick, soft, rounded tube of glossy silver with a gentle lavender tint, so it reads clearly when tiny. Two big round googly eyes near the top, each a glossy white ball with a large black pupil, set slightly unevenly for a cheeky look. Two thick, bushy black eyebrows arched high above them, one raised more than the other, eager to help. It stands upright on the bottom curve of the clip, leaning in slightly. Silver lavender, white and black only.",
-    "scale": 0.85
+    "scale": 1.2
   },
   {
     "id": "duo",
@@ -49,7 +51,7 @@
     "weight": "medium",
     "fact": "The Duolingo owl. Duolingo uses AI to write lessons and to let you practise real conversations, and in 2025 its boss told staff the company was going AI first.",
     "look": "Duo, the Duolingo owl, as a chubby toy: a round, plump, egg-shaped body in bright lime green, like #58CC02, with a slightly lighter green face patch, two short pointed ear tufts on top of a flat head, and two small rounded wing flaps hanging at its sides. Two very big round white eyes with large dark grey pupils looking slightly up and to the side, a small orange beak, and three soft lighter green chevron marks on its chest. Two small orange feet. Green, white, grey and orange only.",
-    "scale": 0.78
+    "scale": 0.68
   },
   {
     "id": "jolly",
@@ -58,7 +60,7 @@
     "weight": "light",
     "fact": "The face of Muse, Meta's personal AI agent, which arrived in September 2026 to book dinners, cancel forgotten subscriptions and fill in forms for you.",
     "look": "Jolly, Meta's Muse mascot, as a chubby toy: a tall rounded bean-shaped body like a little furry yeti in a hood, covered all over in short, soft, pale blush pink plush fuzz, like #EFD3CC. A smooth, hairless, slightly paler oval face window set into the fuzzy hood, with two small round shiny black eyes, a small curved happy smile and rosy pink blushed cheeks. Short stubby rounded arms, one raised in a friendly wave, and two short stubby legs. Soft flocked plush texture over the house vinyl toy shape. Pale pink, cream, rosy pink and black only.",
-    "scale": 0.82
+    "scale": 0.7
   },
   {
     "id": "bunny",
