@@ -15,7 +15,6 @@ import {
   MISSION,
   WIN_AT,
 } from './game/content'
-import { lineUp } from './game/cast'
 import { bridge, crossing, current, maker, material, outcome, pieceText } from './game/engine'
 import { countdown, storage, useRoom } from './room'
 
@@ -54,8 +53,6 @@ const planks = computed(() => (game.value ? bridge(game.value) : []))
 const needed = computed(() => (build.value ? INGREDIENTS.filter((key) => build.value!.recipe[key] === 'need') : []))
 
 const result = computed(() => (game.value ? crossing(game.value) : null))
-/** Who's crossing this game, in order. */
-const line = computed(() => (game.value ? lineUp(game.value.code, game.value.build) : []))
 /** How many characters have had their go, one every second and a half. */
 const revealed = computed(() => {
   if (!game.value || game.value.phase === 'card') return CROSSERS
@@ -246,30 +243,16 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
         <p class="lesson"><strong>{{ build.name }}:</strong> {{ build.lesson }}</p>
       </section>
 
-      <section v-else-if="(game.phase === 'crossing' || game.phase === 'card') && result" class="panel stack">
-        <template v-if="game.phase === 'crossing'">
-          <h3>The crossing</h3>
-          <ol class="babies">
-            <li v-for="(character, index) in line" :key="index" :class="{ waiting: index >= revealed }">
-              <span class="dot" :class="index < revealed ? (result.across[index] ? 'done' : 'error') : 'muted'">
-                {{ index < revealed ? (result.across[index] ? '✓' : '✗') : '·' }}
-              </span>
-              <strong>{{ character.name }}</strong>
-              <span class="muted">{{ character.fact }}</span>
-            </li>
-          </ol>
-        </template>
-        <template v-if="revealed >= CROSSERS">
-          <h1>{{ result.won ? 'You did it.' : 'Not this time.' }} {{ result.saved }} of {{ CROSSERS }} across.</h1>
-          <p>
-            <strong>{{ result.score }} points:</strong> {{ result.saved }} across at 10 each, plus {{ result.bonus }} for nice
-            touches, minus {{ result.hintCost }} for hints. You needed {{ WIN_AT }} across to win.
-          </p>
-          <p v-if="result.saved < CROSSERS && result.weakestPlank">
-            The weakest plank was <strong>{{ INGREDIENT_INFO[result.weakestPlank].name }}</strong>. A bridge is only as strong
-            as that one.
-          </p>
-        </template>
+      <section v-else-if="(game.phase === 'crossing' || game.phase === 'card') && result && revealed >= CROSSERS" class="panel stack">
+        <h1>{{ result.won ? 'You did it.' : 'Not this time.' }} {{ result.saved }} of {{ CROSSERS }} across.</h1>
+        <p>
+          <strong>{{ result.score }} points:</strong> {{ result.saved }} across at 10 each, plus {{ result.bonus }} for nice
+          touches, minus {{ result.hintCost }} for hints. You needed {{ WIN_AT }} across to win.
+        </p>
+        <p v-if="result.saved < CROSSERS && result.weakestPlank">
+          The weakest plank was <strong>{{ INGREDIENT_INFO[result.weakestPlank].name }}</strong>. A bridge is only as strong
+          as that one.
+        </p>
         <div v-if="game.phase === 'card'" class="stack">
           <h3>What you take back to your desk</h3>
           <p class="lesson"><strong>"{{ build.claim }}"</strong> {{ build.lesson }}</p>
@@ -352,7 +335,6 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
 .legend,
 .played,
 .ticks,
-.babies,
 .lessons {
   list-style: none;
   padding: 0;
@@ -361,7 +343,6 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
 .legend li,
 .played li,
 .ticks li,
-.babies li,
 .lessons li {
   display: grid;
   gap: 4px 12px;
@@ -405,9 +386,6 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
 .ticks li {
   grid-template-columns: 1.5rem 8.5rem minmax(0, 1fr);
 }
-.babies li {
-  grid-template-columns: 1.5rem minmax(0, 11rem) minmax(0, 1fr);
-}
 .lessons li {
   grid-template-columns: 4.5rem minmax(0, 1fr);
 }
@@ -422,9 +400,6 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
 }
 .steps li + li {
   margin-top: 6px;
-}
-.babies li.waiting {
-  opacity: 0.45;
 }
 .done {
   color: var(--good);
@@ -457,9 +432,6 @@ const MARK = { good: '✓', bonus: '+', missing: '✗', trap: '✗', wrong: '✗
   }
   .ticks li > :last-child {
     grid-column: 2;
-  }
-  .babies li {
-    grid-template-columns: 1.5rem minmax(0, 1fr);
   }
 }
 </style>

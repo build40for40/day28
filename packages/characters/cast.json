@@ -14,7 +14,7 @@
     "maker": "Waymo (Alphabet)",
     "weight": "heavy",
     "fact": "A robotaxi with nobody in the driver's seat. Waymo gives paid rides on its own in several US cities, and says London is next.",
-    "look": "A Waymo self-driving car reimagined as a chubby toy car: a short, round, squashed white electric SUV with a big bubbly cabin, dark tinted windows, chunky black wheels and a cheerful little face. Two big friendly eyes on the windscreen. On the roof, its signature sensor tower: a wide round white disc on a short rack with a black spinning dome on top and a thin sky-blue light band around it, made big and proud like a little hat. Small black camera pods on the front corners like cheeks. Clean glossy white body. No text, no lettering, no brand names on the car.",
+    "look": "A Waymo self-driving car reimagined as a chubby toy car: a short, round, squashed white electric SUV with a big bubbly cabin, dark tinted windows, and chunky black wheels. It is a plain car with no face: no eyes, no mouth, nothing drawn on the windscreen or the grille. On the roof, its signature sensor tower: a wide round white disc on a short rack with a black spinning dome on top and a thin sky-blue light band around it, made big and proud like a little hat. Small black camera pods on the front corners. Clean glossy white body. No text, no lettering, no brand names on the car.",
     "scale": 0.8
   },
   {
@@ -32,7 +32,7 @@
     "maker": "DeepSeek",
     "weight": "medium",
     "fact": "The mascot of DeepSeek, a Chinese AI lab. In January 2025 its free, open model matched the best American ones for a fraction of the cost, and knocked billions off chip makers' shares in a day.",
-    "look": "The DeepSeek whale reimagined as a chubby baby whale toy: a big round plump body in soft periwinkle blue, like #4F6BB5, with a smooth white belly patch that sweeps from under the chin along the underside, a small curved white flipper, and a forked tail flicked up high behind its back. Two big friendly eyes, each a white almond shape with a small round blue pupil, and a tiny content smile. It sits upright on its round belly as if it is about to waddle forward. Two colours only, periwinkle blue and white.",
+    "look": "The DeepSeek whale logo reimagined as a chubby baby whale toy, seen side on like the logo: a big round plump body in soft periwinkle blue, like #4F6BB5, with a smooth white belly patch that sweeps from under the chin along the underside, a small curved white flipper, and a forked tail flicked up high behind its back. Exactly one eye, on the side of its head facing us: a small white teardrop shape with a tiny round blue pupil, like the logo. No mouth, no smile, no second eye. It sits upright on its round belly as if it is about to waddle forward. Two colours only, periwinkle blue and white.",
     "scale": 0.7
   },
   {
@@ -42,7 +42,7 @@
     "weight": "light",
     "fact": "The paperclip from Microsoft Office 97 who popped up to ask if you were writing a letter. The great grandparent of every AI assistant, and Microsoft's new Copilot character Mico still turns into him if you tap it enough times.",
     "look": "Clippy, the Microsoft Office paperclip helper, reimagined as a chubby toy: one paperclip bent into its classic shape, made of a thick, soft, rounded tube of glossy silver with a gentle lavender tint, so it reads clearly when tiny. Two big round googly eyes near the top, each a glossy white ball with a large black pupil, set slightly unevenly for a cheeky look. Two thick, bushy black eyebrows arched high above them, one raised more than the other, eager to help. It stands upright on the bottom curve of the clip, leaning in slightly. Silver lavender, white and black only.",
-    "scale": 1.2
+    "scale": 1
   },
   {
     "id": "duo",
